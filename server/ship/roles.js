@@ -29,20 +29,23 @@ function shuffle(array, rng = Math.random) {
   return a;
 }
 
-// Same percentages as the original game. For very small crews the original could end up
-// with more special roles than players (and sometimes no vampire at all); here roles are
-// dropped in reverse priority so there is always exactly the right number and >= 1 vampire.
+// Same percentages as the original game, plus a Vampire Framer from 8 crew up so a lone
+// vampire can't be found on night 1 and end the game at once. For very small crews the
+// original could end up with more special roles than players (and sometimes no vampire at
+// all); here roles are dropped in reverse priority so there is always exactly the right
+// number and >= 1 vampire.
 function autoComposition(total) {
   if (total <= 0) return {};
   const wanted = {
     Vampire: Math.max(1, Math.floor(total * 0.15)),
+    'Vampire Framer': total >= 8 ? 1 : 0,
     Investigator: Math.max(1, Math.floor(total * 0.1)),
     Doctor: Math.max(1, Math.floor(total * 0.1)),
     Lookout: Math.max(1, Math.floor(total * 0.1)),
     Jester: 1,
     Jailor: total >= 6 ? 1 : 0,
   };
-  const priority = ['Vampire', 'Investigator', 'Doctor', 'Lookout', 'Jester', 'Jailor'];
+  const priority = ['Vampire', 'Vampire Framer', 'Investigator', 'Doctor', 'Lookout', 'Jester', 'Jailor'];
   const counts = {};
   let left = total;
   // First pass: one of each in priority order, then the extras.

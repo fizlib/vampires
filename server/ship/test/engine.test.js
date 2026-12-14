@@ -52,6 +52,15 @@ test('auto composition always has the right size and at least one vampire', () =
   assert.deepStrictEqual(composition(5, { roleMode: 'auto' }), { Vampire: 1, Investigator: 1, Doctor: 1, Lookout: 1, Jester: 1 });
 });
 
+test('auto composition adds a Vampire Framer from 8 crew up', () => {
+  assert.strictEqual(composition(7, { roleMode: 'auto' })['Vampire Framer'], undefined);
+  assert.deepStrictEqual(composition(8, { roleMode: 'auto' }), {
+    Vampire: 1, 'Vampire Framer': 1, Investigator: 1, Doctor: 1, Lookout: 1, Jester: 1, Jailor: 1, Citizen: 1,
+  });
+  assert.strictEqual(composition(10, { roleMode: 'auto' })['Vampire Framer'], 1);
+  assert.strictEqual(composition(20, { roleMode: 'auto' })['Vampire Framer'], 1);
+});
+
 test('custom composition trims to crew size keeping a vampire and good majority', () => {
   const c = composition(4, { roleMode: 'custom', roleCounts: { Vampire: 3, Jester: 1, Investigator: 1, Doctor: 1 } });
   assert.strictEqual(Object.values(c).reduce((a, b) => a + b, 0), 4);
