@@ -6,6 +6,10 @@ import { moodFor } from '../theme.js';
 import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
 import { useHostOp } from './HostApp.jsx';
+import { useNightMusic } from './nightMusic.js';
+import { store } from '../net.js';
+
+const MUTE_KEY = 'laivas.muted';
 
 const sceneCrew = (game) => game.crew.map((c) => ({ id: c.id, name: c.name, alive: c.alive, votes: game.phase === 'DAY_VOTE' ? c.votes : 0 }));
 
@@ -23,6 +27,10 @@ export default function Fleet({ state }) {
   const moods = new Set(games.map((g) => moodFor(g.phase, g.winner)));
   const mood = moods.size === 1 ? [...moods][0] : 'morning';
   const ship = (shipId, action, extra = {}) => op('ship', { shipId, action, ...extra });
+  const [muted, setMuted] = useState(() => store.get(MUTE_KEY) === true);
+  const toggleMute = () => setMuted((m) => { store.set(MUTE_KEY, !m || null); return !m; });
+  const nightShips = games.filter((g) => g.phase === 'NIGHT');
+  useNightMusic(nightShips.length > 0, nightShips.length > 0 && nightShips.every((g) => g.paused), muted);
 
   return (
     <div className={`app mood mood-${focus ? moodFor(focus.phase, focus.winner) : mood} paper-grain`}>
@@ -38,6 +46,9 @@ export default function Fleet({ state }) {
       <footer className="fleet-foot">
         {focus && <button className="btn small" onClick={() => setFocusId(null)}>← Visi laivai</button>}
         <div className="spacer" />
+        <button className="icon-btn" onClick={toggleMute} aria-pressed={muted}
+          title={muted ? 'Įjungti nakties muziką' : 'Išjungti nakties muziką'}
+          aria-label={muted ? 'Įjungti nakties muziką' : 'Išjungti nakties muziką'}>{muted ? '🔇' : '🔊'}</button>
         {allOver ? (
           <button className="btn primary" onClick={() => op('harbour')}>Naujas žaidimas</button>
         ) : (
