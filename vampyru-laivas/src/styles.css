@@ -197,9 +197,6 @@ p { margin: 0 0 0.6em; }
 .brand { font-family: var(--font-display); font-size: 1.45rem; display: flex; align-items: center; gap: 0.5rem; }
 .brand svg { width: 26px; height: 26px; }
 .topbar .spacer { flex: 1; }
-.join-code { display: flex; align-items: center; gap: 0.75rem; }
-.join-code .code { font-family: var(--font-display); font-size: 2.1rem; letter-spacing: 0.25em; line-height: 1; padding: 0.15rem 0.2rem 0.1rem 0.5rem; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: var(--radius); }
-.join-code .url { font-size: 0.95rem; line-height: 1.15; }
 
 /* ---------------------------------------------------------- host lobby */
 /* The ships are the screen: big numbers, crew names on deck. Settings live in a drawer. */
@@ -412,7 +409,6 @@ p { margin: 0 0 0.6em; }
 @media (max-width: 900px) {
   .lobby { height: auto; }
   .ships-board { grid-template-columns: minmax(0, 1fr); width: 100%; }
-  .join-code .code { font-size: 1.6rem; }
 }
 @media (max-width: 480px) {
   body { font-size: 17px; }
