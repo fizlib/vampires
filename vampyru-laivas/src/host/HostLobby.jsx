@@ -43,24 +43,24 @@ export default function HostLobby({ state }) {
 
   return (
     <div className="app mood mood-morning paper-grain lobby">
-      <header className="topbar">
+      <header className="topbar topbar-3">
         <Brand />
-        <div className="spacer" />
         <JoinCode code={state.code} />
-        <div className="spacer" />
-        <div className="center" style={{ lineHeight: 1.1 }}>
-          <div className="display" style={{ fontSize: '1.6rem' }}>{total}</div>
-          <div className="small muted">{plural(total, 'jūreivis', 'jūreiviai', 'jūreivių')}</div>
+        <div className="topbar-end">
+          <div className="center" style={{ lineHeight: 1.1 }}>
+            <div className="display" style={{ fontSize: '1.6rem' }}>{total}</div>
+            <div className="small muted">{plural(total, 'jūreivis', 'jūreiviai', 'jūreivių')}</div>
+          </div>
+          <button className="icon-btn big" onClick={() => setSettingsOpen(true)} title="Nustatymai" aria-label="Nustatymai">⚙</button>
+          <button
+            className="btn primary big"
+            onClick={start}
+            disabled={!canStart || starting}
+            title={small.length ? `Per maža įgula: ${small.map((s) => s.name).join(', ')}` : ''}
+          >
+            Pradėti
+          </button>
         </div>
-        <button className="icon-btn big" onClick={() => setSettingsOpen(true)} title="Nustatymai" aria-label="Nustatymai">⚙</button>
-        <button
-          className="btn primary big"
-          onClick={start}
-          disabled={!canStart || starting}
-          title={small.length ? `Per maža įgula: ${small.map((s) => s.name).join(', ')}` : ''}
-        >
-          Pradėti
-        </button>
       </header>
 
       <main className="lobby-main">

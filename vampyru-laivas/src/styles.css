@@ -197,6 +197,9 @@ p { margin: 0 0 0.6em; }
 .brand { font-family: var(--font-display); font-size: 1.45rem; display: flex; align-items: center; gap: 0.5rem; }
 .brand svg { width: 26px; height: 26px; }
 .topbar .spacer { flex: 1; }
+/* Three columns: left and right take equal space, so the middle item sits at the exact centre. */
+.topbar.topbar-3 { display: grid; grid-template-columns: 1fr auto 1fr; }
+.topbar-end { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
 
 /* ---------------------------------------------------------- host lobby */
 /* The ships are the screen: big numbers, crew names on deck. Settings live in a drawer. */
