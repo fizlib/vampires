@@ -181,7 +181,7 @@ function Settings({ state, op }) {
           <p className="small muted">Kiekvienam laivui vaidmenys parenkami pagal jo įgulos dydį.</p>
         ) : (
           <>
-            <p className="small muted" style={{ marginBottom: '0.5rem' }}>Skaičiai kiekvienam laivui. Likusieji – miestiečiai. Jei vaidmenų daugiau nei žmonių, perteklius atmetamas išlaikant pusiausvyrą.</p>
+            <p className="small muted" style={{ marginBottom: '0.5rem' }}>Skaičiai vienam laivui. Likusieji bus miestiečiai. Jei vaidmenų per daug, dalis bus praleista.</p>
             <div className="role-grid">
               {CONFIG_ROLES.map((role) => (
                 <React.Fragment key={role}>
@@ -248,7 +248,7 @@ function ShipCard({ no, ship, ships, limits, op, dnd, canRemove }) {
           {full && ' · pilna'}
         </span>
         <span className="ship-actions">
-          <button className="btn small" onClick={() => op('addBot', { shipId: ship.id })} disabled={full} title="Pridėti NPC – automatinį jūreivį žaidimui išbandyti">+ NPC</button>
+          <button className="btn small" onClick={() => op('addBot', { shipId: ship.id })} disabled={full} title="Pridėti automatinį jūreivį (NPC) žaidimui išbandyti">+ NPC</button>
           {canRemove && (
             <button className="icon-btn small" onClick={() => (n ? setConfirm(true) : op('removeShip', { shipId: ship.id }))} title="Pašalinti laivą" aria-label="Pašalinti laivą">✕</button>
           )}
@@ -281,7 +281,7 @@ function Chip({ player, from, dnd }) {
       onDragStart={(e) => { e.dataTransfer.setData('text/plain', player.id); e.dataTransfer.effectAllowed = 'move'; dnd.setDragId(player.id); }}
       onDragEnd={() => dnd.setDragId(null)}
       onClick={(e) => dnd.openMenu(e, player, from)}
-      title={player.connected ? 'Spustelėk – perkelti, pervadinti ar pašalinti' : 'Atsijungęs'}
+      title={player.connected ? 'Spustelėk: perkelti, pervadinti ar pašalinti' : 'Atsijungęs'}
     >
       <span className="dot" aria-hidden="true" />
       {player.name}

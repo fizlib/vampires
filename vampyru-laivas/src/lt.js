@@ -27,7 +27,7 @@ export const ROLE_ORDER = ['Vampire', 'Vampire Framer', 'Investigator', 'Lookout
 export const ROLE_INFO = {
   Investigator: {
     team: 'good',
-    ability: 'Kiekvieną naktį patikrink vieną įgulos narį ir sužinok jo vaidmenį. Atsargiai – klastotojo apkaltintas žmogus atrodys kaip vampyras.',
+    ability: 'Kiekvieną naktį patikrink vieną įgulos narį ir sužinok jo vaidmenį. Vampyras klastotojas gali nekaltą parodyti kaip vampyrą.',
   },
   Lookout: {
     team: 'good',
@@ -35,11 +35,11 @@ export const ROLE_INFO = {
   },
   Doctor: {
     team: 'good',
-    ability: 'Naktį gali gydyti vieną žmogų (ir save) – jam vampyro įkandimas nepakenks. Visam žaidimui turi 3 gydymus.',
+    ability: 'Kas naktį saugok vieną žmogų nuo įkandimo (gali ir save). Turi 3 gydymus.',
   },
   Jailor: {
     team: 'good',
-    ability: 'Naktį uždaryk vieną žmogų į laivo kalėjimą ir jį apklausk. Gali įvykdyti mirties bausmę – bet nubaudęs nekaltą, auštant mirsi iš sąžinės graužaties.',
+    ability: 'Naktį uždaryk vieną žmogų į laivo kalėjimą ir jį apklausk. Gali įvykdyti mirties bausmę, bet nubaudęs nekaltą, auštant mirsi iš sąžinės graužaties.',
   },
   Citizen: {
     team: 'good',
@@ -47,11 +47,11 @@ export const ROLE_INFO = {
   },
   Vampire: {
     team: 'evil',
-    ability: 'Kas antrą naktį (2-ą, 4-ą, …) kartu su kitais vampyrais rinkitės, kam įkąsti. Daugiausia balsų gavęs žmogus tampa vampyru (lygiosios – burtai).',
+    ability: 'Kas antrą naktį su kitais vampyrais rinkitės, kam įkąsti. Įkąstasis tampa vampyru.',
   },
   'Vampire Framer': {
     team: 'evil',
-    ability: 'Kiekvieną naktį apkaltink vieną žmogų – šerifui jis tą naktį atrodys kaip vampyras. Kas antrą naktį taip pat balsuoji, kam įkąsti.',
+    ability: 'Kas naktį pasirink žmogų. Šerifui jis atrodys kaip vampyras. Kas antrą naktį taip pat balsuoji, kam įkąsti.',
   },
   Jester: {
     team: 'neutral',
@@ -61,7 +61,7 @@ export const ROLE_INFO = {
 
 export const TEAM = {
   good: { name: 'Įgula', goal: 'Surask ir išmesk už borto visus vampyrus.' },
-  evil: { name: 'Vampyrai', goal: 'Paverskite arba pašalinkite įgulą, kol vampyrų bus bent pusė.' },
+  evil: { name: 'Vampyrai', goal: 'Paverskite pusę įgulos vampyrais.' },
   neutral: { name: 'Pats sau', goal: 'Laimi, jei įgula balsavimu išmes tave už borto.' },
 };
 
@@ -82,14 +82,14 @@ export const PHASE_HINT = {
 export const WINNER = {
   GOOD: { title: 'Įgula laimėjo!', text: 'Visi vampyrai išmesti už borto. Laivas saugiai plaukia namo.' },
   EVIL: { title: 'Vampyrai užvaldė laivą!', text: 'Vampyrų tapo tiek, kad įgula nebeturi jėgų pasipriešinti.' },
-  JESTER: { title: 'Juokdarys laimėjo!', text: 'Įgula išmetė juokdarį už borto – būtent to jis ir norėjo.' },
+  JESTER: { title: 'Juokdarys laimėjo!', text: 'Įgula išmetė juokdarį už borto. Būtent to jis ir norėjo.' },
   HOST: { title: 'Kelionė nutraukta', text: 'Vedėjas užbaigė žaidimą.' },
 };
 
 export const romanNight = (n) => `${n}-oji naktis`;
 export const dayLabel = (phase, n) => (phase === 'NIGHT' ? `${n}-oji naktis` : `${n}-oji diena`);
 
-const list = (names) => (names && names.length ? names.join(', ') : '—');
+const list = (names) => (names && names.length ? names.join(', ') : 'nėra');
 const withRole = (text, role) => (role ? `${text} Vaidmuo: ${ROLE[role] || role}.` : text);
 
 // ---------------------------------------------------------------- public log
@@ -97,16 +97,16 @@ export function logText(entry) {
   const p = entry.params || {};
   switch (entry.key) {
     case 'night.start': return `Prasideda ${romanNight(p.round)}.`;
-    case 'guilt': return withRole(`Sąžinės graužaties neatlaikė ir mirė: ${p.name}.`, p.role);
-    case 'bite.blocked': return 'Vampyrai bandė įkąsti, bet jų auka buvo nepasiekiama.';
+    case 'guilt': return withRole(`${p.name} nubaudė nekaltą ir mirė.`, p.role);
+    case 'bite.blocked': return 'Vampyrams įkąsti nepavyko.';
     case 'bite.healed': return 'Vampyrai bandė įkąsti, bet gydytojas išgelbėjo auką.';
-    case 'bite.turned': return 'Naktį įvyko tamsus ritualas… kažkieno prigimtis pasikeitė.';
+    case 'bite.turned': return 'Naktį kažkas tapo vampyru.';
     case 'executed': return withRole(`Laivo kalėjime įvykdyta mirties bausmė: ${p.name}.`, p.role);
     case 'ousted': return withRole(`Įgula išmetė už borto: ${p.name}.`, p.role);
-    case 'vote.none': return 'Niekas nesurinko pakankamai balsų – už borto niekas neišmestas.';
-    case 'win.good': return 'Visi vampyrai sunaikinti – laimėjo įgula!';
+    case 'vote.none': return 'Niekas nesurinko pakankamai balsų. Už borto niekas neišmestas.';
+    case 'win.good': return 'Vampyrų neliko. Įgula laimėjo!';
     case 'win.evil': return 'Vampyrai užvaldė laivą!';
-    case 'win.jester': return `Juokdarys (${p.name}) pasiekė savo – laimėjo juokdarys!`;
+    case 'win.jester': return `Juokdarys (${p.name}) pasiekė savo ir laimėjo!`;
     case 'win.host': return 'Vedėjas užbaigė žaidimą.';
     case 'host.killed': return withRole(`Vedėjas pašalino iš žaidimo: ${p.name}.`, p.role);
     case 'host.revived': return `Vedėjas sugrąžino į žaidimą: ${p.name}.`;
@@ -123,25 +123,25 @@ export function noteText(entry) {
     case 'jail.jailor': return `Kalinys: ${p.name}. Apklausk ir nuspręsk, ar bausti.`;
     case 'jail.prisoner': return 'Tave uždarė į laivo kalėjimą! Šiąnakt tavo veiksmas atšauktas.';
     case 'execute.decided': return `Nusprendei įvykdyti mirties bausmę: ${p.name}.`;
-    case 'execute.cancelled': return 'Bausmė atšaukta – auštant kalinys bus paleistas.';
+    case 'execute.cancelled': return 'Bausmė atšaukta. Auštant kalinys bus paleistas.';
     case 'execute.prisoner': return 'Kalėjimo prižiūrėtojas nusprendė tave nubausti!';
     case 'execute.spared': return 'Kalėjimo prižiūrėtojas nusprendė tavęs pasigailėti.';
     case 'execute.innocent': return `Nubaudei nekaltą žmogų (${p.name})… Sąžinė tavęs nepaliks ramybėje.`;
-    case 'execute.guilty': return `Teisingumas įvykdytas – kalinys (${p.name}) buvo kaltas.`;
+    case 'execute.guilty': return `Teisingumas įvykdytas: kalinys (${p.name}) buvo kaltas.`;
     case 'jail.released': return 'Aušta. Tave paleido iš kalėjimo.';
     case 'bite.vote': return `${p.voter} siūlo įkąsti: ${p.name}.`;
     case 'bite.unvote': return `${p.voter} atšaukė savo balsą.`;
-    case 'bite.jailedVote': return `${p.name} balsas atšauktas – kalėjimo prižiūrėtojas uždarė į kalėjimą.`;
-    case 'bite.tie': return 'Vampyrų balsai pasiskirstė po lygiai – auka parinkta burtų keliu.';
-    case 'bite.blockedJail': return `Auka (${p.name}) buvo uždaryta kalėjime – įkąsti nepavyko.`;
+    case 'bite.jailedVote': return `Balsas atšauktas: ${p.name} kalėjime.`;
+    case 'bite.tie': return 'Vampyrų balsai pasiskirstė po lygiai. Auka parinkta burtų keliu.';
+    case 'bite.blockedJail': return `Auka (${p.name}) buvo kalėjime. Įkąsti nepavyko.`;
     case 'bite.blockedHeal': return `Gydytojas išgelbėjo auką (${p.name}).`;
     case 'bite.success': return `Įkandimas pavyko: ${p.name} dabar vienas iš jūsų.`;
-    case 'turned': return `Tau įkando! Dabar tu – vampyras.${p.names && p.names.length ? ` Kiti vampyrai: ${list(p.names)}.` : ''}`;
-    case 'heal.saved': return `Tu išgelbėjai ${p.name} nuo vampyro įkandimo!`;
+    case 'turned': return `Tau įkando! Dabar tu vampyras. Senasis vaidmuo nebegalioja.${p.names && p.names.length ? ` Kiti vampyrai: ${list(p.names)}.` : ''}`;
+    case 'heal.saved': return `Išgelbėjai: ${p.name}!`;
     case 'frame.done': return `Suklastojai įkalčius: ${p.name} šiąnakt šerifui atrodys kaip vampyras.`;
     case 'investigate.result': return `${p.name} vaidmuo: ${ROLE[p.role] || p.role}.`;
-    case 'lookout.result': return `${p.name} šiąnakt lankė: ${list(p.names)}.`;
-    case 'lookout.none': return `${p.name} šiąnakt niekas nelankė.`;
+    case 'lookout.result': return `Pas stebimąjį buvo: ${list(p.names)}.`;
+    case 'lookout.none': return 'Pas stebimąjį niekas neatėjo.';
     case 'host.killed': return 'Vedėjas tave pašalino iš žaidimo.';
     case 'host.revived': return 'Vedėjas tave sugrąžino į žaidimą!';
     case 'host.role': return `Vedėjas pakeitė tavo vaidmenį: ${ROLE[p.role] || p.role}.`;
@@ -154,7 +154,7 @@ const ERRORS = {
   offline: 'Nėra ryšio su serveriu. Jungiamasi iš naujo…',
   timeout: 'Serveris neatsakė. Bandyk dar kartą.',
   server_error: 'Serverio klaida. Bandyk dar kartą.',
-  too_fast: 'Per greitai – palauk akimirką.',
+  too_fast: 'Per greitai. Palauk akimirką.',
   voyage_not_found: 'Tokio žaidimo nėra. Patikrink kodą.',
   voyage_full: 'Šiame žaidime nebėra vietos.',
   server_full: 'Serveris perpildytas. Pabandyk vėliau.',
@@ -164,19 +164,21 @@ const ERRORS = {
   not_host: 'Tai gali atlikti tik vedėjas.',
   already_sailing: 'Žaidimas jau prasidėjo.',
   crew_too_small: 'Kai kuriuose laivuose per mažai įgulos (reikia bent 3).',
+  ship_not_finished: 'Šiame laive žaidimas dar nesibaigė.',
+  not_sailing: 'Žaidimas dar neprasidėjo.',
   no_crew: 'Dar niekas neprisijungė.',
   ship_full: 'Šis laivas pilnas.',
   too_many_ships: 'Daugiau laivų pridėti negalima.',
   last_ship: 'Turi likti bent vienas laivas.',
-  in_game: 'Žaidėjas dabar žaidžia – palauk, kol žaidimas baigsis.',
+  in_game: 'Žaidėjas dabar žaidžia. Palauk, kol žaidimas baigsis.',
   not_night: 'Dabar ne naktis.',
   not_voting: 'Balsavimas dar neprasidėjo.',
   not_alive: 'Tu jau nebežaidi.',
   bad_target: 'Šio žmogaus pasirinkti negalima.',
   not_your_role: 'Tavo vaidmuo to daryti negali.',
-  no_bite_tonight: 'Šiąnakt įkąsti negalima – tik lyginėmis naktimis.',
+  no_bite_tonight: 'Šiąnakt įkąsti negalima. Tik 2, 4, 6… naktį.',
   no_heals: 'Gydymų nebeliko.',
-  jailed: 'Tu kalėjime – šiąnakt nieko negali daryti.',
+  jailed: 'Tu kalėjime. Šiąnakt nieko negali daryti.',
   already_jailed: 'Šiąnakt jau uždarei žmogų.',
   no_prisoner: 'Neturi kalinio.',
   chat_disabled: 'Pokalbiai išjungti.',

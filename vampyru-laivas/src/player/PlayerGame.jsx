@@ -14,7 +14,7 @@ export default function PlayerGame({ state }) {
   const me = g.me;
   const over = g.phase === 'GAME_OVER';
   const mood = moodFor(g.phase, g.winner === 'HOST' ? null : g.winner);
-  const notes = useSecretNotes(g, state.voyageNo);
+  const notes = useSecretNotes(g, g.run ?? state.voyageNo);
   usePhaseBuzz(g.phase);
   useWakeLock(!over);
 
@@ -63,10 +63,10 @@ export default function PlayerGame({ state }) {
  * The private journal ("secret notes"). New notes only ever toast a neutral
  * nudge – their text is shown inside the held role card, never on the open screen.
  */
-function useSecretNotes(g, voyageNo) {
+function useSecretNotes(g, run) {
   const toast = useToast();
-  const seenKey = `laivas.seen.${voyageNo}.${g.me.id}`;
-  const readKey = `laivas.read.${voyageNo}.${g.me.id}`;
+  const seenKey = `laivas.seen.${run}.${g.me.id}`;
+  const readKey = `laivas.read.${run}.${g.me.id}`;
   const seen = useRef(null);
   const [readUpTo, setReadUpTo] = useState(() => {
     const v = sessionStorage.getItem(readKey);
@@ -172,9 +172,9 @@ function RoleKey({ me, g, notes }) {
 
   const open = phase === 'open';
   const sub = phase === 'nudge'
-    ? 'Neatleisk – laikyk pirštą nuspaudęs'
+    ? 'Laikyk pirštą nuspaudęs'
     : open
-      ? 'Paleisk – ir vėl pasislėps'
+      ? 'Paleisk ir vėl pasislėps'
       : notes.neverOpened
         ? 'Pirmiausia sužinok, kas tu esi'
         : notes.unread > 0
@@ -214,7 +214,7 @@ function RoleKey({ me, g, notes }) {
           {open ? <RoleEmblem role={me.role} size={40} /> : <FingerMark />}
         </span>
         <span className="role-key-text">
-          <span className="role-key-title">{open ? ROLE[me.role] : 'Laikyk – tavo vaidmuo'}</span>
+          <span className="role-key-title">{open ? ROLE[me.role] : 'Laikyk: tavo vaidmuo'}</span>
           <span className="role-key-sub">{sub}</span>
         </span>
         {!open && notes.unread > 0 && <span className="role-key-badge" aria-hidden="true">{notes.unread}</span>}
@@ -252,8 +252,8 @@ function RoleDetails({ me, g, notes, isNew = () => false }) {
 
       {(me.isTurned || me.role === 'Doctor' || allies.length > 0 || !me.alive) && (
         <ul className="role-facts">
-          {!me.alive && <li>Tu nebežaidi – stebėk ir neišduok paslapčių.</li>}
-          {me.isTurned && <li>Tau įkando – dabar žaidi vampyrų pusėje.</li>}
+          {!me.alive && <li>Tu nebežaidi. Stebėk ir neišduok paslapčių.</li>}
+          {me.isTurned && <li>Tau įkando. Dabar žaidi vampyrų pusėje.</li>}
           {me.role === 'Doctor' && <li>Gydymų liko: <strong>{me.healsRemaining}</strong></li>}
           {allies.length > 0 && <li>Kiti vampyrai: <strong>{allies.map((a) => `${a.name}${a.alive ? '' : ' †'}`).join(', ')}</strong></li>}
         </ul>
@@ -355,7 +355,7 @@ function ActionArea({ g }) {
           <p className="hint">
             {me.role === 'Investigator' && 'Auštant sužinosi pasirinkto žmogaus vaidmenį.'}
             {me.role === 'Lookout' && 'Auštant sužinosi, kas jį aplankė naktį.'}
-            {me.role === 'Doctor' && (noHeals ? 'Gydymų nebeliko.' : `Gydymų liko: ${me.healsRemaining}. ${g.canBite ? 'Šiąnakt vampyrai gali įkąsti!' : 'Šiąnakt vampyrai nekanda – gydymą gali pasilikti.'}`)}
+            {me.role === 'Doctor' && (noHeals ? 'Gydymų nebeliko.' : `Gydymų liko: ${me.healsRemaining}. ${g.canBite ? 'Šiąnakt vampyrai gali įkąsti!' : 'Šiąnakt vampyrai nekanda. Gydymą gali pasilikti.'}`)}
           </p>
           <TargetGrid crew={g.crew} meId={me.id} allowSelf={me.role === 'Doctor'} chosenId={chosen} disabled={noHeals} onPick={(id) => night(type, id)} />
           <p className="action-status">{chosen ? <>Pasirinkta: <strong>{nameOf(chosen)}</strong>. Gali pakeisti iki ryto.</> : 'Dar nepasirinkai.'}</p>
@@ -394,7 +394,7 @@ function VampireCard({ g, night, nameOf }) {
     <>
       {me.role === 'Vampire Framer' && (
         <section className="card action-card">
-          <h3>Ką apkaltinti?</h3>
+          <h3>Kam pakišti įkalčių?</h3>
           <p className="hint">Šiąnakt šerifui šis žmogus atrodys kaip vampyras.</p>
           <TargetGrid crew={g.crew} meId={me.id} chosenId={g.myFrame} mark={vampMark} onPick={(id) => night('FRAME', id)} />
         </section>
@@ -408,7 +408,7 @@ function VampireCard({ g, night, nameOf }) {
             <p className="action-status">{bite ? <>Tavo pasirinkimas: <strong>{nameOf(bite)}</strong>.</> : 'Dar nepasirinkai.'}</p>
           </>
         ) : (
-          <p className="hint" style={{ margin: 0 }}>Šiąnakt įkąsti negalima – tik lyginėmis naktimis. Pasitarkite, kam įkąsite kitą kartą.</p>
+          <p className="hint" style={{ margin: 0 }}>Šiąnakt įkąsti negalima. Tik 2, 4, 6… naktį. Pasitarkite, kam įkąsite kitą kartą.</p>
         )}
       </section>
     </>
@@ -454,7 +454,7 @@ function JailCard({ g }) {
       {isJailor ? (
         <div style={{ marginTop: '0.8rem' }}>
           <button className={`btn block ${jail.execute ? 'primary' : 'danger'}`} onClick={() => act(call('game:night', { type: jail.execute ? 'CANCEL_EXECUTE' : 'EXECUTE' }))}>
-            {jail.execute ? '☠ Bausmė paskirta – atšaukti' : '☠ Įvykdyti mirties bausmę'}
+            {jail.execute ? '☠ Atšaukti bausmę' : '☠ Įvykdyti mirties bausmę'}
           </button>
         </div>
       ) : (
@@ -497,7 +497,7 @@ function GameOver({ g }) {
           </div>
         ))}
       </div>
-      <p className="small muted" style={{ marginTop: '0.8rem', marginBottom: 0 }}>Vedėjas netrukus grąžins laivus į uostą.</p>
+      <p className="small muted" style={{ marginTop: '0.8rem', marginBottom: 0 }}>Vedėjas netrukus pradės naują žaidimą.</p>
     </section>
   );
 }

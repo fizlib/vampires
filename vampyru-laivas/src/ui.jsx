@@ -47,7 +47,7 @@ export function OfflineBar() {
     const t = setTimeout(() => setShow(true), 1200);
     return () => clearTimeout(t);
   }, [connected]);
-  return show ? <div className="offline-bar">Ryšys nutrūko – jungiamasi iš naujo…</div> : null;
+  return show ? <div className="offline-bar">Ryšys nutrūko. Jungiamasi iš naujo…</div> : null;
 }
 
 export function Modal({ children, onClose, className = '' }) {
