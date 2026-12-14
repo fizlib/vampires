@@ -406,7 +406,8 @@ p { margin: 0 0 0.6em; }
 }
 .target:hover:not(:disabled) { background: var(--tint-1); }
 .target:active:not(:disabled) { transform: scale(0.98); }
-.target.chosen { background: var(--ink); color: var(--paper); }
+.target.chosen,
+.target.chosen:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
 .target:disabled { cursor: not-allowed; opacity: 0.5; }
 .target.dead { text-decoration: line-through; border-style: dashed; opacity: 0.55; }
 .target .count { font-family: var(--font-display); font-size: 1.05rem; padding: 0 0.35rem; border: 1px solid currentColor; border-radius: 2px; min-width: 1.6em; text-align: center; }

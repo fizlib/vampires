@@ -159,7 +159,7 @@ function RoleKey({ me, g, notes }) {
           <div className="role-sheet-inner">
             <RoleDetails me={me} g={g} notes={notes.list} isNew={notes.isNew} />
             <button ref={closeBtn} type="button" className="btn primary block role-sheet-close" onClick={hide}>
-              Uždaryti ir paslėpti
+              Uždaryti
             </button>
           </div>
         </div>
@@ -225,9 +225,9 @@ function RoleDetails({ me, g, notes, isNew = () => false }) {
         <h4>Tikslas</h4>
         <p>{team.goal}</p>
       </div>
-      <div className="role-section">
-        <h4>Slaptos žinutės</h4>
-        {notes.length ? (
+      {notes.length > 0 && (
+        <div className="role-section">
+          <h4>Slaptos žinutės</h4>
           <div className="log notes">
             {notes.map((n) => (
               <div className={`entry ${isNew(n) ? 'new' : ''}`} key={n.id}>
@@ -236,8 +236,8 @@ function RoleDetails({ me, g, notes, isNew = () => false }) {
               </div>
             ))}
           </div>
-        ) : <p className="muted small">Čia atsiras tai, ką sužinosi tik tu.</p>}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
