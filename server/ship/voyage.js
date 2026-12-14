@@ -471,6 +471,31 @@ class Voyage {
     return shipId === '*' ? ok() : last;
   }
 
+  /**
+   * Skip the phase on every ship at once so they stay in step. If the ships have drifted
+   * apart, the ones behind are first moved up to the ship that is furthest on (and given
+   * its clock); only when all are level does everyone move on together.
+   */
+  skipAll() {
+    const games = [...this.games.values()].filter((g) => g.active && g.position >= 0);
+    if (!games.length) return fail('nothing_to_skip');
+    const lead = Math.max(...games.map((g) => g.position));
+    const behind = games.filter((g) => g.position < lead);
+    if (!behind.length) {
+      for (const g of games) g.skip();
+      return ok();
+    }
+    const leader = games.find((g) => g.position === lead);
+    const clock = leader.timing();
+    for (const g of behind) {
+      for (let i = 0; i < 12 && g.active && g.position >= 0 && g.position < lead; i++) {
+        if (!g.skip().ok) break;
+      }
+      if (g.active && g.position === lead) g.matchTimer(clock);
+    }
+    return ok({ caughtUp: behind.length });
+  }
+
   dispose() {
     this.disposed = true;
     if (this.pending) clearImmediate(this.pending);

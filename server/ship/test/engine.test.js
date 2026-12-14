@@ -172,4 +172,37 @@ test('night chat is vampires-only', () => {
   assert.strictEqual(g.playerView(p(1)).chat.length, 0);
   assert.strictEqual(g.playerView(p(4)).chat.length, 1);
   assert.strictEqual(g.hostView().chat.length, 0);
+  // No written chat by day: the crew talks out loud.
+  g.skip();
+  assert.strictEqual(g.state, 'DAY_DISCUSS');
+  assert.strictEqual(g.chatMessage(p(1), 'hello').error, 'chat_closed');
+  assert.strictEqual(g.chatMessage(p(0), 'hello').error, 'chat_closed');
+});
+
+test('skip for all ships keeps them in step and catches up ships that fell behind', () => {
+  const { Voyage } = require('../voyage');
+  const crew = ['Vampire', 'Citizen', 'Citizen', 'Citizen', 'Citizen'];
+  const a = makeGame(crew);
+  const b = makeGame(crew);
+  const fleet = { games: new Map([['a', a.g], ['b', b.g]]) };
+  const skipAll = () => Voyage.prototype.skipAll.call(fleet);
+
+  // Level: both move on together.
+  assert.ok(skipAll().ok);
+  assert.deepStrictEqual([a.g.state, b.g.state], ['DAY_DISCUSS', 'DAY_DISCUSS']);
+
+  // Ship A gets ahead (skipped on its own) and has 20 s left of its vote.
+  a.g.skip();
+  a.clock.advance(10000);
+  assert.strictEqual(a.g.state, 'DAY_VOTE');
+  // Ship B is brought up to A, with A's clock; A is left alone.
+  assert.strictEqual(skipAll().caughtUp, 1);
+  assert.deepStrictEqual([a.g.state, b.g.state], ['DAY_VOTE', 'DAY_VOTE']);
+  assert.strictEqual(b.g.timing().remainingMs, a.g.timing().remainingMs);
+
+  // Level again: both go to the next night together; a finished ship is ignored.
+  b.g.hostEnd();
+  assert.ok(skipAll().ok);
+  assert.strictEqual(a.g.state, 'NIGHT');
+  assert.strictEqual(b.g.state, 'GAME_OVER');
 });

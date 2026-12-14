@@ -51,7 +51,7 @@ export default function HostLobby({ state }) {
             <div className="display" style={{ fontSize: '1.6rem' }}>{total}</div>
             <div className="small muted">{plural(total, 'jūreivis', 'jūreiviai', 'jūreivių')}</div>
           </div>
-          <button className="icon-btn big" onClick={() => setSettingsOpen(true)} title="Nustatymai" aria-label="Nustatymai">⚙</button>
+          <button className="btn big" onClick={() => setSettingsOpen(true)}>Nustatymai</button>
           <button
             className="btn primary big"
             onClick={start}
@@ -74,7 +74,7 @@ export default function HostLobby({ state }) {
 
         <footer className="lobby-foot">
           <div className="spacer" />
-          <button className="btn small" onClick={() => op('shuffle')} disabled={total < 2}>⟲ Sumaišyti įgulas</button>
+          <button className="btn small" onClick={() => op('shuffle')} disabled={total < 2}>Sumaišyti įgulas</button>
           {ships.length < limits.maxShips && <button className="btn small" onClick={() => op('addShip')}>+ Laivas</button>}
         </footer>
       </main>
@@ -203,7 +203,7 @@ function Settings({ state, op }) {
       <section className="side-section">
         <h3>Taisyklės</h3>
         <Toggle checked={settings.revealRoles} onChange={(v) => set({ revealRoles: v })}>Atskleisti žuvusiojo vaidmenį</Toggle>
-        <Toggle checked={settings.chatEnabled} onChange={(v) => set({ chatEnabled: v })}>Rašytiniai pokalbiai telefonuose</Toggle>
+        <Toggle checked={settings.chatEnabled} onChange={(v) => set({ chatEnabled: v })}>Vampyrų pokalbis naktį telefonuose</Toggle>
       </section>
     </>
   );

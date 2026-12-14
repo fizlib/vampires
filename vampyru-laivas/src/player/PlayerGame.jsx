@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../net.js';
 import { Timer, useAction, useToast } from '../ui.jsx';
-import { noteText, PHASE, PHASE_HINT, ROLE, ROLE_INFO, TEAM, WINNER, dayLabel, people } from '../lt.js';
+import { noteText, PHASE, PHASE_HINT, ROLE, ROLE_INFO, TEAM, WINNER, dayLabel } from '../lt.js';
 import { moodFor } from '../theme.js';
 import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
@@ -392,7 +392,7 @@ function JailCard({ g }) {
       <h3>{isJailor ? `Kalėjimas · ${jail.otherName}` : 'Tu kalėjime!'}</h3>
       <p className="hint">
         {isJailor
-          ? 'Apklausk kalinį. Iki ryto nuspręsk, ar įvykdyti mirties bausmę. Nubaudęs nekaltą, mirsi pats.'
+          ? 'Apklausk kalinį. Iki ryto nuspręsk, ar išmesti jį už borto. Jei jis nekaltas, ryte išeisi ir tu.'
           : 'Kalėjimo prižiūrėtojas nori su tavimi pasikalbėti. Šiąnakt negali veikti, bet esi apsaugotas nuo vampyrų.'}
       </p>
       <div className="chat">
@@ -412,11 +412,11 @@ function JailCard({ g }) {
       {isJailor ? (
         <div style={{ marginTop: '0.8rem' }}>
           <button className={`btn block ${jail.execute ? 'primary' : 'danger'}`} onClick={() => act(call('game:night', { type: jail.execute ? 'CANCEL_EXECUTE' : 'EXECUTE' }))}>
-            {jail.execute ? '☠ Atšaukti bausmę' : '☠ Įvykdyti mirties bausmę'}
+            {jail.execute ? 'Neišmesti' : 'Išmesti už borto'}
           </button>
         </div>
       ) : (
-        jail.execute && <p className="banner" style={{ marginTop: '0.8rem' }}>Prižiūrėtojas nusprendė tave nubausti…</p>
+        jail.execute && <p className="banner" style={{ marginTop: '0.8rem' }}>Prižiūrėtojas nori tave išmesti už borto…</p>
       )}
     </section>
   );
@@ -425,7 +425,7 @@ function JailCard({ g }) {
 function DeadCard({ me, g }) {
   const mine = g.crew.find((c) => c.id === me.id);
   const cause = mine?.deathCause;
-  const title = cause === 'overboard' ? 'Tave išmetė už borto' : cause === 'executed' ? 'Tau įvykdyta mirties bausmė' : cause === 'guilt' ? 'Sąžinė tavęs nepaleido' : 'Tu nebežaidi';
+  const title = cause === 'overboard' ? 'Tave išmetė už borto' : cause === 'executed' ? 'Prižiūrėtojas išmetė tave už borto' : cause === 'guilt' ? 'Išmetei nekaltą, todėl palieki laivą' : 'Tu nebežaidi';
   return (
     <section className="card action-card center">
       <h3>{title}</h3>
@@ -466,9 +466,8 @@ function Chat({ g }) {
   const [text, setText] = useState('');
   const listRef = useRef(null);
   const me = g.me;
-  const day = g.phase === 'DAY_DISCUSS' || g.phase === 'DAY_VOTE';
-  const vampNight = g.phase === 'NIGHT' && isVamp(me.role) && !me.jailed;
-  const visible = g.chatEnabled && (day || vampNight);
+  // Only the vampires write to each other, at night. By day the crew talks out loud.
+  const visible = g.chatEnabled && g.phase === 'NIGHT' && isVamp(me.role) && !me.jailed;
   useEffect(() => { listRef.current?.scrollTo(0, listRef.current.scrollHeight); }, [g.chat.length, visible]);
   if (!visible) return null;
   const canWrite = me.alive;
@@ -482,11 +481,11 @@ function Chat({ g }) {
   return (
     <section className="card chat">
       <div className="card-title" style={{ marginBottom: 0 }}>
-        <h3>{vampNight ? 'Vampyrų šnabždesiai' : 'Denio pokalbis'}</h3>
-        <span className="small muted">{vampNight ? 'mato tik vampyrai' : people(g.crew.filter((c) => c.alive).length)}</span>
+        <h3>Vampyrų šnabždesiai</h3>
+        <span className="small muted">mato tik vampyrai</span>
       </div>
       <div className="chat-list" ref={listRef}>
-        {g.chat.length === 0 && <div className="chat-msg sys">{vampNight ? 'Susitarkite, ką darysite.' : 'Kol kas tylu.'}</div>}
+        {g.chat.length === 0 && <div className="chat-msg sys">Susitarkite, ką darysite.</div>}
         {g.chat.map((m) => (
           <div key={m.id} className={`chat-msg ${m.senderId === me.id ? 'me' : ''}`}><b>{m.senderName}:</b> {m.message}</div>
         ))}

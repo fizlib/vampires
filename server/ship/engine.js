@@ -505,14 +505,13 @@ class ShipGame {
     const p = this.player(playerId);
     if (!p || !p.alive) return fail('not_alive');
     if (this.settings.chatEnabled === false && !p.isBot) return fail('chat_disabled');
-    const isDay = this.state === PHASE.DAY_DISCUSS || this.state === PHASE.DAY_VOTE;
-    const isNight = this.state === PHASE.NIGHT;
-    if (!isDay && !(isNight && isVampireRole(p.role))) return fail('chat_closed');
-    if (isNight && this.jail && this.jail.prisonerId === p.id) return fail('jailed');
+    // Only the vampires write to each other, at night. By day the crew talks out loud in the room.
+    if (this.state !== PHASE.NIGHT || !isVampireRole(p.role)) return fail('chat_closed');
+    if (this.jail && this.jail.prisonerId === p.id) return fail('jailed');
     const clean = sanitizeText(text, MAX_CHAT);
     if (!clean) return fail('empty');
     if (!this.rateOk(p.id)) return fail('too_fast');
-    const msg = { id: ++this.chatSeq, senderId: p.id, senderName: p.name, message: clean, vampire: isNight, at: this.clock.now() };
+    const msg = { id: ++this.chatSeq, senderId: p.id, senderName: p.name, message: clean, vampire: true, at: this.clock.now() };
     this.chat.push(msg);
     if (this.chat.length > CHAT_KEEP) this.chat.splice(0, this.chat.length - CHAT_KEEP);
     this.changed();
@@ -553,6 +552,28 @@ class ShipGame {
     this.clearTimer();
     this.pausedRemaining = null;
     this.safely(fn);
+    return ok();
+  }
+
+  /** Where the game is in the night/day cycle, for comparing ships (higher = further on). */
+  get position() {
+    const step = { [PHASE.NIGHT]: 0, [PHASE.DAY_DISCUSS]: 1, [PHASE.DAY_VOTE]: 2 }[this.state];
+    return step === undefined ? -1 : this.round * 3 + step;
+  }
+
+  /** Set the running phase's clock to match another ship (same time left, same paused state). */
+  matchTimer({ remainingMs, paused }) {
+    if (!this.active || !this.phaseEndsAt || remainingMs == null) return fail('cannot_extend');
+    const ms = Math.max(1000, remainingMs);
+    if (paused) {
+      this.clearTimer();
+      this.pausedRemaining = ms;
+    } else {
+      this.pausedRemaining = null;
+      this.phaseEndsAt = this.clock.now() + ms;
+      this.armTimer(ms);
+    }
+    this.changed();
     return ok();
   }
 

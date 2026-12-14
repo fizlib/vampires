@@ -146,9 +146,8 @@ test('a full game over sockets: the crew finds the vampire', async () => {
   const skip = () => call(V.host, 'host:op', { op: 'ship', args: { shipId, action: 'skip' } });
   await skip(); // night -> discuss
   await waitFor(() => game().phase === 'DAY_DISCUSS');
-  const chat = await call(V.players[0], 'game:chat', { text: '  Labas,   įgula!  ' });
-  assert.ok(chat.ok);
-  await waitFor(() => V.players[4].last.game.chat.some((m) => m.message === "Labas, įgula!"));
+  // No written chat by day: the crew talks out loud.
+  assert.strictEqual((await call(V.players[0], 'game:chat', { text: 'Labas, įgula!' })).error, 'chat_closed');
   await skip(); // discuss -> vote
   await waitFor(() => game().phase === 'DAY_VOTE');
 

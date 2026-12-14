@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Confirm, Timer } from '../ui.jsx';
+import { Confirm, Icon, Timer } from '../ui.jsx';
 import { logText, PHASE, ROLE, ROLE_ORDER, WINNER, dayLabel } from '../lt.js';
 import LogList from '../LogList.jsx';
 import { moodFor } from '../theme.js';
@@ -22,6 +22,9 @@ export default function Fleet({ state }) {
   const anyRunning = games.some((g) => g.phase !== 'GAME_OVER' && !g.paused);
   const anyPaused = games.some((g) => g.paused);
   const focus = games.find((g) => g.id === focusId);
+  // Ships still sailing, and whether they are all in the same phase of the same day.
+  const sailing = games.filter((g) => g.phase !== 'GAME_OVER');
+  const inStep = new Set(sailing.map((g) => `${g.round}:${g.phase}`)).size <= 1;
   // The whole screen follows the ships' time of day (night, day, …) while they are in step;
   // if the ships drift apart (one skipped ahead, one finished) the background stays neutral.
   const moods = new Set(games.map((g) => moodFor(g.phase, g.winner)));
@@ -47,16 +50,20 @@ export default function Fleet({ state }) {
       <footer className="fleet-foot">
         {focus && <button className="btn small" onClick={() => setFocusId(null)}>← Visi laivai</button>}
         <div className="spacer" />
-        <button className="icon-btn" onClick={toggleMute} aria-pressed={muted}
-          title={muted ? 'Įjungti nakties muziką' : 'Išjungti nakties muziką'}
-          aria-label={muted ? 'Įjungti nakties muziką' : 'Išjungti nakties muziką'}>{muted ? '🔇' : '🔊'}</button>
+        <button className="btn small" onClick={toggleMute} aria-pressed={muted}
+          title={muted ? 'Įjungti muziką' : 'Išjungti muziką'} aria-label={muted ? 'Įjungti muziką' : 'Išjungti muziką'}>
+          <Icon name={muted ? 'muted' : 'sound'} />
+        </button>
         {allOver ? (
           <button className="btn primary" onClick={() => op('harbour')}>Naujas žaidimas</button>
         ) : (
           <>
             {anyRunning
-              ? <button className="icon-btn" onClick={() => ship('*', 'pause')} title="Pristabdyti visus laivus" aria-label="Pristabdyti visus laivus">❚❚</button>
-              : anyPaused && <button className="icon-btn" onClick={() => ship('*', 'resume')} title="Tęsti visus laivus" aria-label="Tęsti visus laivus">▶</button>}
+              ? <button className="btn small" onClick={() => ship('*', 'pause')} title="Pauzė visiems laivams" aria-label="Pauzė visiems laivams"><Icon name="pause" /></button>
+              : anyPaused && <button className="btn small" onClick={() => ship('*', 'resume')} title="Tęsti visus laivus" aria-label="Tęsti visus laivus"><Icon name="play" /></button>}
+            {sailing.length > 1 && (inStep
+              ? <button className="btn small" onClick={() => op('skipAll')} title="Visi laivai toliau" aria-label="Visi laivai toliau"><Icon name="nextAll" /></button>
+              : <button className="btn small primary" onClick={() => op('skipAll')} title="Atsilikę laivai pereina į tą pačią fazę kaip pirmasis">Sulyginti laivus</button>)}
             <button className="btn small" onClick={() => setConfirm('endAll')}>Baigti</button>
           </>
         )}
@@ -103,11 +110,11 @@ function ShipControls({ game, ship, onFocus, onAgain }) {
   return (
     <div className="controls">
       {game.paused
-        ? <button className="btn small" onClick={() => ship(game.id, 'resume')} title="Tęsti">▶</button>
-        : <button className="btn small" onClick={() => ship(game.id, 'pause')} title="Pristabdyti">❚❚</button>}
+        ? <button className="btn small" onClick={() => ship(game.id, 'resume')} title="Tęsti" aria-label="Tęsti"><Icon name="play" size={18} /></button>
+        : <button className="btn small" onClick={() => ship(game.id, 'pause')} title="Pauzė" aria-label="Pauzė"><Icon name="pause" size={18} /></button>}
       <button className="btn small" onClick={() => ship(game.id, 'addTime', { seconds: 30 })} title="Pridėti 30 s">+30 s</button>
-      <button className="btn small" onClick={() => ship(game.id, 'skip')} title="Pereiti į kitą fazę">Toliau ⏭</button>
-      {onFocus && <button className="btn small" onClick={onFocus} title="Išsamiau">☰</button>}
+      <button className="btn small" onClick={() => ship(game.id, 'skip')} title="Toliau" aria-label="Toliau"><Icon name="next" size={18} /></button>
+      {onFocus && <button className="btn small" onClick={onFocus}>Daugiau</button>}
     </div>
   );
 }
@@ -183,14 +190,6 @@ function FocusView({ game, ship, onAgain }) {
             <ShipControls game={game} ship={ship} onAgain={onAgain} />
           </div>
         </section>
-        {game.chat.length > 0 && (
-          <section className="card flat">
-            <h3 style={{ marginBottom: '0.5rem' }}>Dienos pokalbis</h3>
-            <div className="chat-list">
-              {game.chat.map((m) => <div key={m.id} className="chat-msg"><b>{m.senderName}:</b> {m.message}</div>)}
-            </div>
-          </section>
-        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -232,8 +231,8 @@ function FocusView({ game, ship, onAgain }) {
                   <td className="acts">
                     {game.phase !== 'GAME_OVER' && (
                       c.alive
-                        ? <button className="btn small" onClick={() => ship(game.id, 'setAlive', { playerId: c.id, alive: false })} title="Pašalinti iš žaidimo">†</button>
-                        : <button className="btn small" onClick={() => ship(game.id, 'setAlive', { playerId: c.id, alive: true })} title="Sugrąžinti">↺</button>
+                        ? <button className="btn small" onClick={() => ship(game.id, 'setAlive', { playerId: c.id, alive: false })}>Pašalinti</button>
+                        : <button className="btn small" onClick={() => ship(game.id, 'setAlive', { playerId: c.id, alive: true })}>Grąžinti</button>
                     )}
                   </td>
                 </tr>

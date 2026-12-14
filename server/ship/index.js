@@ -127,6 +127,7 @@ function attach(io, { path = '/ship' } = {}) {
         case 'harbour': return v.returnToHarbour();
         case 'restartShip': return v.restartShip(a.shipId);
         case 'ship': return v.shipControl(a.shipId, a.action, a);
+        case 'skipAll': return v.status === 'SAILING' ? v.skipAll() : { ok: false, error: 'not_sailing' };
         case 'close': {
           v.dispose();
           voyages.delete(v.code);

@@ -82,6 +82,24 @@ export function ShipMark(props) {
   );
 }
 
+// Small line icons for buttons, drawn like ShipMark (ink stroke, no fill).
+const ICONS = {
+  pause: 'M9 7h4v18H9zM19 7h4v18h-4z',
+  play: 'M10 6l15 10-15 10z',
+  next: 'M7 7l12 9-12 9zM24 7v18',
+  nextAll: 'M3 8l10 8-10 8zM13 8l10 8-10 8zM27 8v16',
+  sound: 'M5 12h5l7-6v20l-7-6H5zM21 11.5a6 6 0 0 1 0 9M24.5 8a11 11 0 0 1 0 16',
+  muted: 'M5 12h5l7-6v20l-7-6H5zM21 12.5l7 7M28 12.5l-7 7',
+};
+
+export function Icon({ name, size = 20 }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className="icon">
+      <path d={ICONS[name]} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Brand() {
   return (
     <div className="brand"><ShipMark /> Vampyrų laivas</div>

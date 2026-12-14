@@ -39,7 +39,7 @@ export const ROLE_INFO = {
   },
   Jailor: {
     team: 'good',
-    ability: 'Naktį uždaryk vieną žmogų į laivo kalėjimą ir jį apklausk. Gali įvykdyti mirties bausmę, bet nubaudęs nekaltą, auštant mirsi iš sąžinės graužaties.',
+    ability: 'Naktį uždaryk vieną žmogų į laivo kalėjimą ir jį apklausk. Gali išmesti jį už borto. Jei išmesi nekaltą, ryte pats turėsi palikti laivą.',
   },
   Citizen: {
     team: 'good',
@@ -97,11 +97,11 @@ export function logText(entry) {
   const p = entry.params || {};
   switch (entry.key) {
     case 'night.start': return `Prasideda ${romanNight(p.round)}.`;
-    case 'guilt': return withRole(`${p.name} nubaudė nekaltą ir mirė.`, p.role);
+    case 'guilt': return withRole(`${p.name} išmetė nekaltą ir paliko laivą.`, p.role);
     case 'bite.blocked': return 'Vampyrams įkąsti nepavyko.';
     case 'bite.healed': return 'Vampyrai bandė įkąsti, bet gydytojas išgelbėjo auką.';
     case 'bite.turned': return 'Naktį kažkas tapo vampyru.';
-    case 'executed': return withRole(`Laivo kalėjime įvykdyta mirties bausmė: ${p.name}.`, p.role);
+    case 'executed': return withRole(`Kalėjimo prižiūrėtojas išmetė už borto: ${p.name}.`, p.role);
     case 'ousted': return withRole(`Įgula išmetė už borto: ${p.name}.`, p.role);
     case 'vote.none': return 'Niekas nesurinko pakankamai balsų. Už borto niekas neišmestas.';
     case 'win.good': return 'Vampyrų neliko. Įgula laimėjo!';
@@ -120,14 +120,14 @@ export function noteText(entry) {
   switch (entry.key) {
     case 'role.assigned': return `Tavo vaidmuo: ${ROLE[p.role] || p.role}.`;
     case 'vampire.allies': return `Kiti vampyrai šiame laive: ${list(p.names)}.`;
-    case 'jail.jailor': return `Kalinys: ${p.name}. Apklausk ir nuspręsk, ar bausti.`;
+    case 'jail.jailor': return `Kalinys: ${p.name}. Apklausk ir nuspręsk, ar išmesti už borto.`;
     case 'jail.prisoner': return 'Tave uždarė į laivo kalėjimą! Šiąnakt tavo veiksmas atšauktas.';
-    case 'execute.decided': return `Nusprendei įvykdyti mirties bausmę: ${p.name}.`;
-    case 'execute.cancelled': return 'Bausmė atšaukta. Auštant kalinys bus paleistas.';
-    case 'execute.prisoner': return 'Kalėjimo prižiūrėtojas nusprendė tave nubausti!';
+    case 'execute.decided': return `Nusprendei išmesti už borto: ${p.name}.`;
+    case 'execute.cancelled': return 'Atšaukta. Ryte kalinys bus paleistas.';
+    case 'execute.prisoner': return 'Kalėjimo prižiūrėtojas nori tave išmesti už borto!';
     case 'execute.spared': return 'Kalėjimo prižiūrėtojas nusprendė tavęs pasigailėti.';
-    case 'execute.innocent': return `Nubaudei nekaltą žmogų (${p.name})… Sąžinė tavęs nepaliks ramybėje.`;
-    case 'execute.guilty': return `Teisingumas įvykdytas: kalinys (${p.name}) buvo kaltas.`;
+    case 'execute.innocent': return `Išmetei nekaltą žmogų (${p.name}). Ryte turėsi palikti laivą.`;
+    case 'execute.guilty': return `Teisingai: ${p.name} buvo kaltas.`;
     case 'jail.released': return 'Aušta. Tave paleido iš kalėjimo.';
     case 'bite.vote': return `${p.voter} siūlo įkąsti: ${p.name}.`;
     case 'bite.unvote': return `${p.voter} atšaukė savo balsą.`;
