@@ -372,6 +372,14 @@ p { margin: 0 0 0.6em; }
 .role-key-sub { font-size: 0.9rem; opacity: 0.8; }
 .role-key.attention.idle .role-key-card { animation: beckon 1.8s ease-in-out infinite; }
 @keyframes beckon { 0%, 60%, 100% { transform: none; } 30% { transform: rotate(-6deg) scale(1.06); } }
+/* Role changed (bitten, or changed by the host): the whole button calls until opened. */
+.role-key.changed.idle { animation: role-call 1.1s ease-in-out infinite; }
+.role-key.changed.idle .role-key-card { animation-duration: 1.1s; }
+.role-key.changed.idle .role-key-sub { opacity: 1; font-weight: 600; }
+@keyframes role-call {
+  0%, 100% { background: var(--paper); box-shadow: 3px 3px 0 var(--ink), 0 0 0 0 color-mix(in srgb, var(--ink) 45%, transparent); }
+  50% { background: var(--tint-1); box-shadow: 3px 3px 0 var(--ink), 0 0 0 7px color-mix(in srgb, var(--ink) 0%, transparent); }
+}
 
 .role-sheet {
   position: absolute; top: 100%; left: 0; right: 0; height: calc(100dvh - 100%); z-index: 39;

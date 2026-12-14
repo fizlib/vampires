@@ -14,7 +14,7 @@ export default function PlayerGame({ state }) {
   const me = g.me;
   const over = g.phase === 'GAME_OVER';
   const mood = moodFor(g.phase, g.winner === 'HOST' ? null : g.winner);
-  const roleSeen = useRoleSeen(`laivas.read.${g.run ?? state.voyageNo}.${me.id}`);
+  const roleSeen = useRoleSeen(`laivas.read.${g.run ?? state.voyageNo}.${me.id}`, me.role);
   usePhaseBuzz(g.phase);
   useWakeLock(!over);
 
@@ -59,14 +59,28 @@ export default function PlayerGame({ state }) {
 }
 
 // ------------------------------------------------------------------ hooks
-/** Whether this player has opened the role panel yet (kept per device and game). */
-function useRoleSeen(key) {
-  const [seen, setSeen] = useState(() => sessionStorage.getItem(key) !== null);
+/**
+ * Which role this player last saw in the role panel (kept per device and game).
+ * status: 'new' (never opened), 'changed' (bitten or changed by the host since), 'seen'.
+ */
+function useRoleSeen(key, role) {
+  const [seenRole, setSeenRole] = useState(() => {
+    const v = sessionStorage.getItem(key);
+    return v === null ? null : v === '1' ? role : v; // '1': stored by an older version
+  });
+  const status = seenRole === null ? 'new' : seenRole !== role ? 'changed' : 'seen';
+
+  const prev = useRef(status);
+  useEffect(() => {
+    if (status === 'changed' && prev.current !== 'changed' && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+    prev.current = status;
+  }, [status]);
+
   const markSeen = useCallback(() => {
-    setSeen(true);
-    try { sessionStorage.setItem(key, '1'); } catch { /* ignore */ }
-  }, [key]);
-  return { seen, markSeen };
+    setSeenRole(role);
+    try { sessionStorage.setItem(key, role); } catch { /* ignore */ }
+  }, [key, role]);
+  return { status, markSeen };
 }
 
 function usePhaseBuzz(phase) {
@@ -99,7 +113,7 @@ function useWakeLock(active) {
 function RoleKey({ me, g, roleSeen }) {
   const [open, setOpen] = useState(false);
   const closeBtn = useRef(null);
-  const { seen, markSeen } = roleSeen;
+  const { status, markSeen } = roleSeen;
 
   const show = () => { setOpen(true); markSeen(); };
   const hide = useCallback(() => setOpen(false), []);
@@ -116,9 +130,7 @@ function RoleKey({ me, g, roleSeen }) {
 
   const sub = open
     ? 'Uždaryk, kai perskaitysi'
-    : seen
-      ? 'Paliesk: vaidmuo ir tikslas'
-      : 'Paliesk ir sužinok, kas tu esi';
+    : { new: 'Paliesk ir sužinok, kas tu esi', changed: 'Tavo vaidmuo pasikeitė! Paliesk.', seen: 'Paliesk: vaidmuo ir tikslas' }[status];
 
   return (
     <>
@@ -134,7 +146,7 @@ function RoleKey({ me, g, roleSeen }) {
       )}
       <button
         type="button"
-        className={`role-key ${open ? 'open' : 'idle'} ${seen ? '' : 'attention'}`}
+        className={`role-key ${open ? 'open' : 'idle'} ${status === 'seen' ? '' : 'attention'} ${status === 'changed' ? 'changed' : ''}`}
         aria-expanded={open}
         onClick={open ? hide : show}
       >
@@ -142,7 +154,7 @@ function RoleKey({ me, g, roleSeen }) {
           {open ? <span className="role-key-x">✕</span> : <EyeMark />}
         </span>
         <span className="role-key-text">
-          <span className="role-key-title">{open ? 'Paslėpti vaidmenį' : 'Tavo vaidmuo'}</span>
+          <span className="role-key-title">{open ? 'Paslėpti vaidmenį' : status === 'changed' ? 'Naujas vaidmuo' : 'Tavo vaidmuo'}</span>
           <span className="role-key-sub">{sub}</span>
         </span>
       </button>
