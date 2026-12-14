@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call, noteServerTime, store, useConnected, useSocketEvent } from '../net.js';
-import { Loader, useToast } from '../ui.jsx';
+import { Confirm, Loader, useToast } from '../ui.jsx';
 import { errorText, sailors } from '../lt.js';
 import { navigate } from '../router.js';
 import ShipScene from '../scene/ShipScene.jsx';
@@ -141,6 +141,7 @@ function Waiting({ state, onLeave }) {
   );
   const prevShip = useRef(me.shipId);
   const toast = useToast();
+  const [confirmLeave, setConfirmLeave] = useState(false);
   useEffect(() => {
     if (prevShip.current && me.shipId && prevShip.current !== me.shipId && myShip) toast(`Vedėjas perkėlė tave į laivą „${myShip.name}“.`);
     prevShip.current = me.shipId;
@@ -174,10 +175,19 @@ function Waiting({ state, onLeave }) {
           )}
 
           {status === 'LOBBY' && (
-            <div className="center"><button className="btn ghost small" onClick={onLeave}>Palikti žaidimą</button></div>
+            <div className="center"><button className="btn ghost small" onClick={() => setConfirmLeave(true)}>Palikti žaidimą</button></div>
           )}
         </div>
       </main>
+      {confirmLeave && (
+        <Confirm
+          title="Palikti žaidimą?"
+          text="Tavo vieta laive bus atlaisvinta. Norint grįžti, reikės prisijungti iš naujo."
+          okText="Palikti"
+          onOk={onLeave}
+          onClose={() => setConfirmLeave(false)}
+        />
+      )}
     </div>
   );
 }
