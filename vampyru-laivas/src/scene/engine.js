@@ -111,12 +111,6 @@ export class SceneEngine {
     this.crew.labels = !!on;
   }
 
-  setPlate(el) {
-    this.crew.plateEl = el;
-    this.crew.plateT = '';
-    this.crew.measureDirty = true;
-  }
-
   setCrew(items) {
     this.crew.sync(items, performance.now());
     this.crew.bindLabels(this.labelEls);

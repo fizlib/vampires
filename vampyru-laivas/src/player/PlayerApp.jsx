@@ -119,7 +119,7 @@ function JoinForm({ code, onJoin }) {
               <span>Tavo vardas</span>
               <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoFocus autoComplete="nickname" placeholder="pvz. Ona" />
             </label>
-            <button className="btn primary big block" disabled={clean.length < 2 || busy}>{busy ? 'Lipama…' : 'Lipti į laivą'}</button>
+            <button className="btn primary big block" disabled={clean.length < 2 || busy}>{busy ? 'Jungiamasi…' : 'Prisijungti'}</button>
           </form>
           <p className="home-foot small muted"><a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>← Kitas kodas</a></p>
         </div>
@@ -154,7 +154,7 @@ function Waiting({ state, onLeave }) {
                 <h1>{myShip.name}</h1>
               </div>
               <div className="player-scene">
-                <ShipScene phase="LOBBY" crew={crew} shipName={myShip.name} seed={myShip.seed} labels compact />
+                <ShipScene phase="LOBBY" crew={crew} seed={myShip.seed} labels compact />
               </div>
               <p className="center muted">
                 {status === 'SAILING'

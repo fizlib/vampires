@@ -45,7 +45,7 @@ export default function PlayerGame({ state }) {
       <main className="player">
         <div className="player-body">
           <div className="player-scene">
-            <ShipScene phase={g.phase} winner={g.winner === 'HOST' ? null : g.winner} crew={crew} shipName={g.shipName} seed={g.seed} labels compact />
+            <ShipScene phase={g.phase} winner={g.winner === 'HOST' ? null : g.winner} crew={crew} seed={g.seed} labels compact />
           </div>
 
           {g.phase === 'GAME_OVER' && <GameOver g={g} />}

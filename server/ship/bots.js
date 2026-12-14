@@ -1,7 +1,7 @@
 'use strict';
 
 // Simple test sailors: random but legal choices, no network calls. They exist for automated
-// tests and for trying the game alone (the host UI shows "add test sailor" only with ?dev=1).
+// tests and for trying the game alone (the host lobby has a "+1" button on every ship).
 // Every bot action goes through the same public engine methods as human players.
 
 const { isVampireRole } = require('./roles');

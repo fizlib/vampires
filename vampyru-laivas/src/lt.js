@@ -74,7 +74,7 @@ export const PHASE = {
 };
 
 export const PHASE_HINT = {
-  NIGHT: 'Įgula miega. Vampyrai ir vaidmenys veikia tamsoje.',
+  NIGHT: 'Įgula miega.',
   DAY_DISCUSS: 'Aptarkite, kas nutiko naktį. Kas meluoja?',
   DAY_VOTE: 'Balsuokite, ką išmesti už borto. Reikia bent pusės gyvųjų balsų.',
 };

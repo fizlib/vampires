@@ -3,7 +3,7 @@
 // written straight to the DOM - React does not re-render per frame).
 import { W, H, WL_Y, SHIP_CX } from './tables.js';
 import { hashStr, mulberry32 } from './rng.js';
-import { deckY, CREW_X0, CREW_X1, PLATE_POS } from './ship.js';
+import { deckY } from './ship.js';
 import {
   getSprite, drawSprite, FIG_H, HAT_COUNT, BODY_COUNT,
   POSE_IDLE, POSE_WALK, POSE_ARMS, POSE_FALL,
@@ -32,10 +32,8 @@ export class CrewController {
     this.labels = true;
     this.lostCounter = 0;
     this.scale = 1;
-    this.plateEl = null;
-    this.plateW = 0;
-    this.plateH = 0;
     this.renderer = null;
+    this.designSeed = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -118,6 +116,13 @@ export class CrewController {
   // ---------------------------------------------------------------------------
   update(now, dt) {
     const list = this.list;
+    // a new ship design (seed change) has its own deck: re-slot the crew
+    const d = this.renderer.design;
+    if (d.seed !== this.designSeed) {
+      this.designSeed = d.seed;
+      this.slotsDirty = true;
+      for (const m of list) m.placed = false;
+    }
     // finished deaths free their deck slot
     for (const m of list) {
       if (!m.alive && m.deathStart > 0 && !m.lostDone && now - m.deathStart >= DEATH_MS) {
@@ -153,8 +158,11 @@ export class CrewController {
     // standing crew: alive (or mid-fall: they keep their spot until the splash is over)
     const onDeck = this.list.filter((m) => m.removedAt < 0 && (m.alive || (m.deathStart > 0 && now - m.deathStart < DEATH_MS)));
     const n = onDeck.length;
+    const d = this.renderer.design;
+    const x0 = d.crewX0;
+    const x1 = d.crewX1;
     onDeck.forEach((m, i) => {
-      m.tx = n === 1 ? -20 : CREW_X0 + ((CREW_X1 - CREW_X0) * (i + 0.5)) / n;
+      m.tx = n === 1 ? -20 : x0 + ((x1 - x0) * (i + 0.5)) / n;
       if (!m.placed) { m.x = m.tx; m.placed = true; }
     });
   }
@@ -163,6 +171,7 @@ export class CrewController {
   // Figures (called from inside the ship draw so rails overlap their legs)
   // ---------------------------------------------------------------------------
   drawFigures(R, t, now, haloOn) {
+    const d = this.renderer.design;
     for (const m of this.list) {
       m.onDeck = false;
       const st = this.state(m, now);
@@ -172,7 +181,7 @@ export class CrewController {
       if (m.reviveStart > 0 && now - m.reviveStart < REVIVE_MS) alpha = Math.min(alpha, (now - m.reviveStart) / REVIVE_MS);
       if (m.removedAt > 0) alpha = Math.min(alpha, 1 - (now - m.removedAt) / FADE_MS);
       if (alpha <= 0) continue;
-      const dk = deckY(m.x);
+      const dk = deckY(d, m.x);
       if (st === 'deck') {
         const sway = Math.sin(t * 0.7 + m.phase) > 0.92 ? 1 : 0; // the odd shift of weight
         const sx = Math.round(R.X(m.x, dk)) + sway * m.facing;
@@ -222,10 +231,6 @@ export class CrewController {
       m.lw = m.el.offsetWidth / s;
       m.lh = m.el.offsetHeight / s;
     }
-    if (this.plateEl) {
-      this.plateW = this.plateEl.offsetWidth / s;
-      this.plateH = this.plateEl.offsetHeight / s;
-    }
     this.layoutDirty = true;
   }
 
@@ -237,7 +242,7 @@ export class CrewController {
       let hmax = 0;
       for (const m of deck) hmax = Math.max(hmax, m.lh);
       const rowStep = hmax + 1.5;
-      const baseY = -36 - hmax / 2;
+      const baseY = this.renderer.design.labelDeck - 14 - hmax / 2;
       const n = deck.length;
       const maxRows = Math.min(n, 4);
       let chosen = 1;
@@ -417,14 +422,6 @@ export class CrewController {
         const os = o >= 1 ? '' : o.toFixed(2);
         if (os !== m.lastO) { m.el.style.opacity = os; m.lastO = os; }
       }
-    }
-    if (this.plateEl) {
-      const px = R.X(PLATE_POS.x, PLATE_POS.y);
-      const py = R.Y(PLATE_POS.x, PLATE_POS.y);
-      const x = Math.round(px * s - (this.plateW * s) / 2);
-      const y = Math.round(py * s - (this.plateH * s) / 2);
-      const tr = `translate(${x}px,${y}px)`;
-      if (tr !== this.plateT) { this.plateEl.style.transform = tr; this.plateT = tr; }
     }
   }
 }

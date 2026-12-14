@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Brand, Confirm, Timer } from '../ui.jsx';
-import { logText, PHASE, PHASE_HINT, ROLE, ROLE_ORDER, WINNER, dayLabel } from '../lt.js';
+import { Confirm, Timer } from '../ui.jsx';
+import { logText, PHASE, ROLE, ROLE_ORDER, WINNER, dayLabel } from '../lt.js';
 import LogList from '../LogList.jsx';
 import { moodFor } from '../theme.js';
 import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
-import JoinCode from './JoinCode.jsx';
 import { useHostOp } from './HostApp.jsx';
 
 const sceneCrew = (game) => game.crew.map((c) => ({ id: c.id, name: c.name, alive: c.alive, votes: game.phase === 'DAY_VOTE' ? c.votes : 0 }));
@@ -19,28 +18,14 @@ export default function Fleet({ state }) {
   const anyRunning = games.some((g) => g.phase !== 'GAME_OVER' && !g.paused);
   const anyPaused = games.some((g) => g.paused);
   const focus = games.find((g) => g.id === focusId);
-  // With one ship the whole console follows that ship's time of day.
-  const mood = games.length === 1 ? moodFor(games[0].phase, games[0].winner) : 'morning';
+  // The whole screen follows the ships' time of day (night, day, …) while they are in step;
+  // if the ships drift apart (one skipped ahead, one finished) the background stays neutral.
+  const moods = new Set(games.map((g) => moodFor(g.phase, g.winner)));
+  const mood = moods.size === 1 ? [...moods][0] : 'morning';
   const ship = (shipId, action, extra = {}) => op('ship', { shipId, action, ...extra });
 
   return (
     <div className={`app mood mood-${focus ? moodFor(focus.phase, focus.winner) : mood} paper-grain`}>
-      <header className="topbar">
-        <Brand />
-        {focus && <button className="btn small" onClick={() => setFocusId(null)}>← Visas laivynas</button>}
-        <div className="spacer" />
-        <JoinCode code={state.code} compact />
-        {!allOver && (
-          anyRunning
-            ? <button className="btn" onClick={() => ship('*', 'pause')}>❚❚ Pauzė visiems</button>
-            : anyPaused && <button className="btn" onClick={() => ship('*', 'resume')}>▶ Tęsti visiems</button>
-        )}
-        {!allOver && <button className="btn danger" onClick={() => setConfirm('endAll')}>Baigti visus</button>}
-        <button className={`btn ${allOver ? 'primary' : ''}`} onClick={() => (allOver ? op('harbour') : setConfirm('harbour'))}>
-          ⚓ Į uostą
-        </button>
-      </header>
-
       {focus ? (
         <FocusView game={focus} ship={ship} />
       ) : (
@@ -49,11 +34,24 @@ export default function Fleet({ state }) {
         </main>
       )}
 
+      {/* No top bar while sailing: the few fleet-wide controls sit quietly under the ships. */}
+      <footer className="fleet-foot">
+        {focus && <button className="btn small" onClick={() => setFocusId(null)}>← Visi laivai</button>}
+        <div className="spacer" />
+        {allOver ? (
+          <button className="btn primary" onClick={() => op('harbour')}>Naujas žaidimas</button>
+        ) : (
+          <>
+            {anyRunning
+              ? <button className="icon-btn" onClick={() => ship('*', 'pause')} title="Pristabdyti visus laivus" aria-label="Pristabdyti visus laivus">❚❚</button>
+              : anyPaused && <button className="icon-btn" onClick={() => ship('*', 'resume')} title="Tęsti visus laivus" aria-label="Tęsti visus laivus">▶</button>}
+            <button className="btn small" onClick={() => setConfirm('endAll')}>Baigti</button>
+          </>
+        )}
+      </footer>
+
       {confirm === 'endAll' && (
-        <Confirm title="Baigti visus žaidimus?" text="Visuose laivuose bus atskleisti vaidmenys." okText="Baigti" onOk={() => ship('*', 'end')} onClose={() => setConfirm(null)} />
-      )}
-      {confirm === 'harbour' && (
-        <Confirm title="Grįžti į uostą?" text="Vykstantys žaidimai bus nutraukti. Žaidėjai liks savo laivuose ir galėsite pradėti iš naujo." okText="Grįžti" onOk={() => op('harbour')} onClose={() => setConfirm(null)} />
+        <Confirm title="Baigti žaidimą?" text="Visuose laivuose bus atskleisti vaidmenys. Po to galėsite pradėti naują žaidimą." okText="Baigti" onOk={() => ship('*', 'end')} onClose={() => setConfirm(null)} />
       )}
     </div>
   );
@@ -120,11 +118,11 @@ function ShipPanel({ game, ship, onFocus, big }) {
         <Timer timing={game} />
       </div>
       <div className="scene-wrap">
-        <ShipScene phase={game.phase} winner={game.winner === 'HOST' ? null : game.winner} crew={crew} shipName={game.name} seed={game.seed} labels compact={!big} />
+        <ShipScene phase={game.phase} winner={game.winner === 'HOST' ? null : game.winner} crew={crew} seed={game.seed} labels compact={!big} />
       </div>
       <div className="panel-foot">
         <div className="latest">
-          {game.phase !== 'GAME_OVER' && <p className="phase-hint">{PHASE_HINT[game.phase]} <span className="muted">{progress(game)}.</span></p>}
+          {game.phase !== 'GAME_OVER' && <p className="phase-hint muted">{progress(game)}</p>}
           {game.phase === 'GAME_OVER' && <p className="phase-hint">{(WINNER[game.winner] || WINNER.HOST).text}</p>}
           {game.phase === 'DAY_VOTE' && <VoteTally game={game} />}
           <ul>{latest.map((l) => <li key={l.id}>{logText(l)}</li>)}</ul>
@@ -149,7 +147,7 @@ function FocusView({ game, ship }) {
             <Timer timing={game} />
           </div>
           <div className="scene-wrap">
-            <ShipScene phase={game.phase} winner={game.winner === 'HOST' ? null : game.winner} crew={crew} shipName={game.name} seed={game.seed} labels />
+            <ShipScene phase={game.phase} winner={game.winner === 'HOST' ? null : game.winner} crew={crew} seed={game.seed} labels />
           </div>
           <div className="panel-foot">
             <div className="small muted">{progress(game)}</div>

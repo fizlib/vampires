@@ -19,10 +19,9 @@ export default function Home() {
         <div className="home-inner">
           <div className="home-title">
             <h1>Vampyrų laivas</h1>
-            <p className="sub">Kažkas iš įgulos – ne tas, kuo dedasi.</p>
           </div>
           <div className="home-scene">
-            <ShipScene phase="LOBBY" crew={[]} shipName="" seed={3} labels={false} compact />
+            <ShipScene phase="LOBBY" crew={[]} seed={3} labels={false} compact />
           </div>
           <form className="card" onSubmit={submit}>
             <label className="field">
@@ -42,7 +41,7 @@ export default function Home() {
                 autoFocus
               />
             </label>
-            <button className="btn primary big block" disabled={clean.length !== 4}>Lipti į laivą</button>
+            <button className="btn primary big block" disabled={clean.length !== 4}>Prisijungti</button>
             {saved && saved.code && (
               <button type="button" className="btn ghost" onClick={() => navigate(`/${saved.code}`)}>
                 Grįžti į žaidimą {saved.code} ({saved.name})

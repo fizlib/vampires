@@ -1,4 +1,5 @@
-// <ShipScene/>: an animated 1-bit ("engraved", ordered-dither) three-master at sea.
+// <ShipScene/>: an animated 1-bit ("engraved", ordered-dither) sailing ship at sea.
+// The seed picks the ship (frigate, brig or galleon) and its details.
 // The time of day follows the game phase; crew stand on deck with HTML name tags;
 // crew who die go overboard and their tag floats to the "lost at sea" row.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -54,16 +55,15 @@ export default function ShipScene({
   phase = 'LOBBY',
   winner = null,
   crew = [],
-  shipName = '',
   seed = 0,
   compact = false,
   labels = true,
+  tagProps, // optional (crewMember) => extra props for its name tag; makes tags interactive
   className = '',
   style,
 }) {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
-  const plateRef = useRef(null);
   const engineRef = useRef(null);
   const labelEls = useRef(new Map());
   const mood = moodFor(phase, winner);
@@ -94,25 +94,21 @@ export default function ShipScene({
     const e = engineRef.current;
     if (!e) return;
     e.setLabels(labels);
-    e.setPlate(plateRef.current);
     e.setCrew(items);
-  }, [items, labels, shipName]);
+  }, [items, labels]);
 
   return (
-    <div ref={rootRef} className={`ss-root ${className}`} style={style}>
+    <div ref={rootRef} className={`ss-root ${tagProps ? 'ss-interactive' : ''} ${className}`} style={style}>
       <canvas ref={canvasRef} className="ss-canvas" width={W} height={H} aria-hidden="true" />
       <div className="ss-layer">
-        {shipName ? (
-          <div ref={plateRef} className="ss-plate">
-            {shipName}
-          </div>
-        ) : null}
         {labels &&
           items.map((c) => (
             <div
               key={c.id}
+              {...(tagProps ? tagProps(c) : null)}
               className="ss-tag"
               data-hl={c.highlight ? '1' : '0'}
+              data-off={c.offline ? '1' : undefined}
               ref={(el) => {
                 const map = labelEls.current;
                 map.set(c.id, el);

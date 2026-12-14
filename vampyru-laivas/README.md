@@ -29,7 +29,7 @@ The Vite dev server proxies `/socket.io` to `localhost:3001`.
 
 - Host: http://localhost:5173/vedejas
 - Players: http://localhost:5173 (other devices on the same network can use the "Network" URL Vite prints)
-- Add `?dev=1` to the host URL once to get "+ testinis" buttons. They add simple random test sailors, which is handy for trying the game alone. `?dev=0` turns them off again.
+- Each ship in the host lobby has a "+1" button. It adds a simple bot sailor that makes random legal moves, which is handy for trying the game alone.
 
 ## Deploy
 

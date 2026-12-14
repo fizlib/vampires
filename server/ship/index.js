@@ -116,7 +116,6 @@ function attach(io, { path = '/ship' } = {}) {
         case 'settings': return v.status === 'LOBBY' ? v.updateSettings(a.patch) : { ok: false, error: 'already_sailing' };
         case 'addShip': return v.status === 'LOBBY' ? v.addShip() : { ok: false, error: 'already_sailing' };
         case 'removeShip': return v.status === 'LOBBY' ? v.removeShip(a.shipId) : { ok: false, error: 'already_sailing' };
-        case 'renameShip': return v.status === 'LOBBY' ? v.renameShip(a.shipId, a.name) : { ok: false, error: 'already_sailing' };
         case 'setShipCount': return v.status === 'LOBBY' ? v.setShipCount(a.count) : { ok: false, error: 'already_sailing' };
         case 'movePlayer': return v.status === 'LOBBY' || !v.gameFor(a.playerId) ? v.movePlayer(a.playerId, a.shipId) : { ok: false, error: 'in_game' };
         case 'shuffle': return v.status === 'LOBBY' ? v.shuffleCrews() : { ok: false, error: 'already_sailing' };

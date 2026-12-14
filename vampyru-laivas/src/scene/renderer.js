@@ -14,7 +14,7 @@ import { mulberry32 } from './rng.js';
 import { Raster, blitRotated, MAT_WOOD, MAT_SAIL, MAT_INK, MAT_FIG, MAT_HALO, MAT_GLOW, MAT_PAPER, MAT_BAND } from './raster.js';
 import {
   buildShip, drawShipBody, drawShipDetails, lanternCentre,
-  SPRITE_OX, SPRITE_OY, SPRITE_W, SPRITE_H,
+  SPRITE_OX, SPRITE_OY, SPRITE_W, SPRITE_H, HL_LINE, HL_GAP,
 } from './ship.js';
 import { ditherToImage } from './dither.js';
 
@@ -22,6 +22,8 @@ const MAX_PARTICLES = 96;
 const MAX_RIPPLES = 8;
 const COAST_W = 200;
 const REFLECT_ROWS = 36;
+/** Seconds between re-rasterising the ship body (sails breathing with the wind). */
+const SPRITE_DT = 0.12;
 
 export class Renderer {
   constructor(seed, compact) {
@@ -58,6 +60,9 @@ export class Renderer {
     this.nLanterns = 0;
     this.angle = 0;
     this.heave = 0;
+    this.wind = 1;
+    this.prevAngle = 0;
+    this.angleVel = 0;
     this.compact = !!compact;
     this.crewCb = null;
     this.drawCrewBound = () => { if (this.crewCb) this.crewCb(this.R); };
@@ -124,6 +129,23 @@ export class Renderer {
     }
   }
 
+  /** Bow spray: a fan of small drops thrown forward and up when the bow dips. */
+  spawnSpray(x, y, count, power) {
+    const P = this.parts;
+    let made = 0;
+    for (let i = 0; i < MAX_PARTICLES && made < count; i++) {
+      if (P[i * 6 + 4] > 0) continue;
+      const sp = (26 + Math.random() * 34) * power;
+      const a = -0.35 - Math.random() * 0.9; // forward (left) and up
+      P[i * 6] = x + (Math.random() - 0.3) * 8;
+      P[i * 6 + 1] = y - 1 - Math.random() * 2;
+      P[i * 6 + 2] = Math.sin(a) * sp * 0.9;
+      P[i * 6 + 3] = -Math.cos(a) * sp;
+      P[i * 6 + 5] = P[i * 6 + 4] = 0.45 + Math.random() * 0.45;
+      made++;
+    }
+  }
+
   spawnSplash(x, y) {
     const P = this.parts;
     let made = 0;
@@ -181,18 +203,33 @@ export class Renderer {
     const L = this.L;
     // ---- 1. ship ------------------------------------------------------------
     const rock = P.rock * motion;
-    this.angle = rock * 0.021 * (0.7 * Math.sin(t * 0.55) + 0.3 * Math.sin(t * 1.31 + 1));
-    this.heave = rock * 0.8 * Math.sin(t * 0.83 + 0.4);
-    if (Math.abs(t - this.spriteT) > 0.6) {
+    // pitch: a long swell plus a shorter chop; heave lags the pitch a little so the
+    // ship rides over each swell (bow up, then the whole hull lifts, then bow down)
+    const angle = rock * 0.021 * (0.7 * Math.sin(t * 0.55) + 0.3 * Math.sin(t * 1.31 + 1));
+    this.heave = rock * 0.85 * Math.sin(t * 0.55 - 0.9) + rock * 0.25 * Math.sin(t * 1.31 + 0.2);
+    // wind: slow gusts; fresher in rough moods
+    const gust = 1 + 0.16 * Math.sin(t * 0.37) + 0.09 * Math.sin(t * 0.93 + 1.3) + 0.05 * Math.sin(t * 2.1);
+    this.wind = gust * (0.82 + 0.18 * Math.min(1.6, P.rock)) * (motion < 1 ? 0.85 : 1);
+    if (Math.abs(t - this.spriteT) > (this.compact ? SPRITE_DT * 2 : SPRITE_DT)) {
       this.spriteT = t;
       this.sprite.clear();
-      drawShipBody(this.sprite, this.design, t, 1);
+      drawShipBody(this.sprite, this.design, t, this.wind);
     }
+    // bow spray when the bow bottoms out in a trough (pitch velocity turns upward)
+    const vel = angle - this.prevAngle;
+    if (motion >= 1 && this.angleVel < 0 && vel >= 0 && angle < -0.006 && P.rock > 0.6) {
+      const d = this.design;
+      R.setTransform(SHIP_CX, WL_Y + this.heave, angle);
+      this.spawnSpray(R.X(d.stemX, 0) | 0, WL_Y, this.compact ? 8 : 14, Math.min(1.3, 0.6 + P.rock * 0.4));
+    }
+    if (vel !== 0) this.angleVel = vel;
+    this.prevAngle = angle;
+    this.angle = angle;
     R.clear();
     R.setTransform(SHIP_CX, WL_Y + this.heave, this.angle);
     blitRotated(R, this.sprite, SPRITE_OX, SPRITE_OY);
     this.crewCb = drawCrew;
-    drawShipDetails(R, this.design, t, drawCrew ? this.drawCrewBound : null);
+    drawShipDetails(R, this.design, t, this.wind, drawCrew ? this.drawCrewBound : null);
     // lantern screen positions for halos
     const d = this.design;
     this.nLanterns = d.lanternPos.length;
@@ -229,8 +266,15 @@ export class Renderer {
         if (y >= surf[x]) { M[i] = 0; continue; } // under water: hidden, and not reflected
         let v;
         switch (m) {
-          case MAT_WOOD: v = hatch(A[i] * hullL, y % 3 === 1); break;
-          case MAT_SAIL: v = hatch(A[i] * sailL, y % 3 === 0); break;
+          case MAT_WOOD:
+          case MAT_SAIL: {
+            // hatch phase chosen in ship space (see ship.js), else by screen row
+            let a = A[i];
+            let lr;
+            if (a > 15) { a -= HL_GAP; lr = false; } else if (a > 5) { a -= HL_LINE; lr = true; } else lr = y % 3 === (m === MAT_WOOD ? 1 : 0);
+            v = engrave(a * (m === MAT_WOOD ? hullL : sailL), lr);
+            break;
+          }
           case MAT_HALO: v = halo > 0.02 ? halo : L[i]; break;
           case MAT_GLOW: { const b = A[i] * hullL; v = glow > b ? glow : b; break; }
           case MAT_PAPER: v = 1.1; break;
@@ -240,17 +284,19 @@ export class Renderer {
         L[i] = v;
       }
     }
-    // foam where the hull meets the water
+    // foam where the hull meets the water: broken white streaks running aft
+    const fo = (t * 14) | 0;
     for (let x = 1; x < W - 1; x++) {
       const y = surf[x] | 0;
       if (y <= 0 || y >= H) continue;
       const above = (y - 1) * W + x;
-      if (M[above] !== 0 && M[above] !== MAT_FIG && ((x * 7 + ((t * 6) | 0)) % 5) < 3) L[y * W + x] = 1.1;
+      if (M[above] !== 0 && M[above] !== MAT_FIG && ((x - fo) * 7 & 15) < 11) L[y * W + x] = 1.1;
     }
 
     // ---- 4. effects -----------------------------------------------------------
     this.renderReflection(t, P);
     this.renderSeaLines(t, P);
+    this.renderWake(t, P, motion);
     if (P.lantern > 0.02) this.renderLanterns(t, P);
     if (P.fog > 0.02) this.renderFog(t, P);
     this.renderParticles();
@@ -574,6 +620,90 @@ export class Renderer {
     }
   }
 
+  /**
+   * White water: the bow wave piled up against the stem ("a bone in her teeth"),
+   * foam sliding aft along the hull, and a spreading wake behind the stern.
+   * Contrast-aware so it reads in 1-bit on a light (day) or dark (night) sea:
+   * the churned water is smoothed into a slick, foam is drawn as white with an ink
+   * contour on a light sea and as bright flecks on a dark one.
+   */
+  renderWake(t, P, motion) {
+    const L = this.L;
+    const M = this.R.mat;
+    const R = this.R;
+    const d = this.design;
+    const surf = this.surf;
+    const light = P.seaFar + P.seaNear > 0.9;
+    const FOAM = 1.15;
+    const MARK = light ? 0 : 1.15; // turbulence strokes inside the slick
+    const SLICK = light ? 1.1 : Math.min(0.08, P.seaNear);
+    const sp = 15 * (0.6 + 0.4 * motion);
+    const ts = t * sp;
+    const tf = (t * 9) | 0;
+
+    // --- wake: a widening fan of smoothed water behind the stern, streaked with foam
+    const sx = R.X(d.sternWL, 0);
+    for (let k = 0; k < 10; k++) {
+      const y = WL_Y + 1 + k;
+      if (y >= H) break;
+      const x0 = (sx - 10 + k * 2.6) | 0;
+      const len = 30 + k * 7;
+      const row = y * W;
+      for (let x = Math.max(0, x0); x < Math.min(W, x0 + len); x++) {
+        const u = (x - x0) / len;
+        const i = row + x;
+        // slick dissolves towards its far end and outer edge
+        if (BAYER[((y & 7) << 3) | (x & 7)] > (1 - u) * 1.3 - k * 0.04) continue;
+        const s = SIN[(((x - ts * 0.8) * 26 + k * 157) | 0) & SIN_MASK];
+        const s2 = SIN[(((x - ts * 0.45) * 9 + k * 93) | 0) & SIN_MASK];
+        const f = s * 0.65 + s2 * 0.35;
+        if (f > 0.42 + u * 0.4) L[i] = k < 2 && light ? FOAM : light ? MARK : FOAM;
+        else L[i] = SLICK;
+      }
+    }
+
+    // --- foam sliding aft along the hull just below the waterline
+    const bx = R.X(d.stemX, 0);
+    for (let k = 1; k <= 3; k++) {
+      const y = WL_Y + k;
+      if (y >= H) break;
+      const x0 = (bx + 2 + k * 3) | 0;
+      const x1 = (bx + 80 - k * 16) | 0;
+      for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+        const s = SIN[(((x - ts) * 30 + k * 211) | 0) & SIN_MASK];
+        const fade = (x - x0) / (x1 - x0 + 1);
+        const i = y * W + x;
+        if (s > 0.3 + fade * 0.6) {
+          L[i] = FOAM;
+          if (light && y + 1 < H && L[i + W] > 0.5) L[i + W] = 0;
+        } else if (light && k === 1) L[i] = SLICK;
+      }
+    }
+
+    // --- bow wave: a white mound against the stem, rising as the bow dips
+    const dip = Math.max(-1, Math.min(1, -this.angle / 0.018)); // 1 = bow down
+    const crest = (3 + 1.8 * dip) * (0.75 + 0.25 * this.wind);
+    for (let dx = -8; dx <= 44; dx++) {
+      const x = (bx + dx) | 0;
+      if (x < 1 || x >= W - 1) continue;
+      // steep face forward of the stem, long tail running aft along the hull
+      const prof = dx < 1 ? Math.max(0, (dx + 8) / 9) : Math.max(0, 1 - (dx - 1) / 43);
+      const hh = prof * crest + (0.6 + 0.4 * prof) * Math.sin(t * 6.5 - dx * 0.55) * prof;
+      const ys = surf[x] | 0;
+      const top = Math.round(ys - hh);
+      for (let y = top; y <= ys + 1; y++) {
+        if (y < 1 || y >= H) continue;
+        // a few ink curls in the churn, travelling aft
+        if (dx > 4 && y > top + 1 && ((x * 3 + y * 5 - tf) % 11) === 0) { L[y * W + x] = 0; continue; }
+        L[y * W + x] = FOAM;
+      }
+      // engraved contour over the sea (not over the hull)
+      const ty = top - 1;
+      if (prof > 0.1 && ty > 0 && M[ty * W + x] === 0 && (light || L[ty * W + x] > 0.5)) L[ty * W + x] = 0;
+      if (light && dx < 1 && ys + 2 < H) L[(ys + 2) * W + x] = 0;
+    }
+  }
+
   /** Mirror the (already lit) ship into the water just below the waterline. */
   renderReflection(t, P) {
     const L = this.L;
@@ -786,6 +916,23 @@ function hatch(v, lineRow) {
   }
   const lt = v * 3;
   return lineRow ? (lt > 1 ? 1 : lt) : lt > 1 ? (lt - 1) * 0.5 : 0;
+}
+
+/**
+ * Crisper engraving for the ship: hatch lines snap to solid ink (or solid light on
+ * dark) quickly, so shading reads as clean strokes rather than dither noise.
+ */
+function engrave(v, lineRow) {
+  if (v >= 1) return v;
+  if (v <= 0) return v;
+  if (v >= 0.5) {
+    const dk = (1 - v) * 3;
+    if (lineRow) return dk > 0.25 ? 0 : 1;
+    return dk > 1 ? 1 - (dk - 1) * 0.5 : 1;
+  }
+  const lt = v * 3;
+  if (lineRow) return lt > 0.5 ? 1 : lt * 2;
+  return lt > 1 ? (lt - 1) * 0.5 : 0;
 }
 
 function plotL(L, x, y, v) {

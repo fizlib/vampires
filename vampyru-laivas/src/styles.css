@@ -10,7 +10,8 @@
 :root {
   --ink: #1f2a2a;
   --paper: #e4e8d6;
-  --font-display: 'IM Fell English SC', 'Georgia', serif;
+  /* Alegreya SC: has all Lithuanian letters (IM Fell English SC did not, so ų, ė, š… fell back). */
+  --font-display: 'Alegreya SC', 'Georgia', serif;
   --font-body: 'EB Garamond', 'Georgia', 'Times New Roman', serif;
   --radius: 3px;
   color-scheme: light;
@@ -183,7 +184,6 @@ p { margin: 0 0 0.6em; }
 .home { flex: 1; display: grid; place-items: center; padding: 1.5rem 1rem 3rem; }
 .home-inner { width: min(460px, 100%); display: flex; flex-direction: column; gap: 1.2rem; }
 .home-title { text-align: center; }
-.home-title .sub { font-style: italic; color: var(--muted); margin-top: 0.3rem; }
 .home-scene { border: 2px solid var(--ink); box-shadow: var(--shadow); border-radius: var(--radius); overflow: hidden; }
 .home form { display: flex; flex-direction: column; gap: 0.9rem; }
 .home-foot { text-align: center; }
@@ -202,32 +202,56 @@ p { margin: 0 0 0.6em; }
 .join-code .url { font-size: 0.95rem; line-height: 1.15; }
 
 /* ---------------------------------------------------------- host lobby */
-.harbour { flex: 1; display: grid; grid-template-columns: 330px 1fr; min-height: 0; }
-.harbour-side { border-right: 3px double var(--ink); padding: 1rem 1.1rem 2rem; display: flex; flex-direction: column; gap: 1.1rem; overflow: auto; }
-.harbour-main { padding: 1.1rem 1.3rem 2rem; overflow: auto; display: flex; flex-direction: column; gap: 1.1rem; }
+/* The ships are the screen: big numbers, crew names on deck. Settings live in a drawer. */
+.lobby { height: 100vh; height: 100dvh; }
+.lobby-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.9rem; padding: 1.1rem 1.3rem 0.9rem; overflow: auto; }
+.ships-board {
+  --gap: 1.2rem;
+  display: grid; gap: var(--gap); align-content: start;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  /* Width at which all rows of 16:9 ships fit between the top bar and the footer. */
+  width: min(100%, max(calc((100vh - 200px - var(--rows) * 80px) / var(--rows) * 16 / 9 * var(--cols)), calc(var(--cols) * 260px)));
+  margin: auto;
+}
+.ship-card { padding: 0; display: flex; flex-direction: column; transition: transform 0.12s, background 0.12s; }
+.ship-card.drop-ok { transform: translateY(-2px); }
+.ship-card.drop-target { outline: 3px dashed var(--ink); outline-offset: 5px; }
+.ship-card header { display: flex; align-items: center; gap: 0.8rem; padding: 0.35rem 0.6rem 0.35rem 0; border-bottom: 2px solid var(--ink); }
+.ship-no {
+  font-family: var(--font-display); font-size: 2.6rem; line-height: 1; min-width: 1.6em; text-align: center;
+  background: var(--ink); color: var(--paper); padding: 0.1em 0.3em 0.15em; margin: -0.35rem 0 -0.35rem 0; align-self: stretch; display: grid; place-items: center;
+}
+.ship-count { flex: 1; font-size: 1.05rem; color: var(--muted); }
+.ship-count b { color: var(--ink); }
+.ship-card.short .ship-count b { background: var(--ink); color: var(--paper); padding: 0 0.4em; font-weight: 600; }
+.ship-actions { display: flex; gap: 0.4rem; align-items: center; opacity: 0; transition: opacity 0.15s; }
+.ship-card:hover .ship-actions, .ship-card:focus-within .ship-actions { opacity: 1; }
+@media (hover: none) { .ship-actions { opacity: 1; } }
+.icon-btn.small { width: 32px; height: 32px; font-size: 0.9rem; }
+.icon-btn.big { width: 52px; height: 52px; font-size: 1.5rem; }
+.ship-thumb { overflow: hidden; }
+.ship-thumb .ss-root { display: block; }
+
+.dock { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem; border: 2px dashed var(--ink); border-radius: var(--radius); min-height: 56px; }
+.dock.drop-target { background: var(--tint-1); }
+.dock-label { font-family: var(--font-display); margin-right: 0.4rem; }
+
+.lobby-foot { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.lobby-foot .spacer { flex: 1; }
+
+.drawer-backdrop { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--ink) 40%, transparent); animation: fade 0.15s; }
+.drawer {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100%); overflow: auto;
+  background: var(--paper); border-left: 3px double var(--ink); padding: 1rem 1.2rem 2rem;
+  display: flex; flex-direction: column; gap: 1.1rem; animation: drawer-in 0.2s ease-out;
+}
+.drawer-head { display: flex; align-items: center; justify-content: space-between; }
+@keyframes drawer-in { from { transform: translateX(40px); opacity: 0; } }
 .side-section h3 { margin-bottom: 0.55rem; display: flex; justify-content: space-between; align-items: baseline; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.25rem 0; }
 .setting-row label { flex: 1; }
 .role-grid { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.6rem; align-items: center; }
 .role-grid .role-name { display: flex; align-items: center; gap: 0.45rem; }
-
-.harbour-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.harbour-head .spacer { flex: 1; }
-.ships-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.1rem; align-items: start; }
-.ship-col { display: flex; flex-direction: column; gap: 0.6rem; min-height: 230px; transition: transform 0.12s, background 0.12s; }
-.ship-col.drop-ok { background: var(--tint-1); transform: translateY(-2px); }
-.ship-col.drop-target { outline: 3px dashed var(--ink); outline-offset: 4px; }
-.ship-col header { display: flex; align-items: center; gap: 0.5rem; }
-.ship-col header .ship-name { font-family: var(--font-display); font-size: 1.35rem; flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px dashed transparent; padding: 0; cursor: text; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ship-col header .ship-name:hover { border-bottom-color: var(--ink); }
-.ship-col header input.ship-name { border-bottom-color: var(--ink); outline: none; }
-.ship-col .ship-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: var(--muted); }
-.ship-col .crew { display: flex; flex-wrap: wrap; gap: 0.4rem; align-content: flex-start; min-height: 60px; }
-.ship-col .plan { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--tint-3); padding-top: 0.4rem; }
-.ship-col .warn { font-size: 0.9rem; border: 1px dashed var(--ink); padding: 0.2rem 0.5rem; }
-.ship-thumb { border: 1px solid var(--ink); border-radius: 2px; overflow: hidden; }
-.dock { border-style: dashed; box-shadow: none; }
-.dock .crew { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 40px; }
 
 .chip {
   display: inline-flex; align-items: center; gap: 0.35em;
@@ -257,8 +281,10 @@ p { margin: 0 0 0.6em; }
 .qr-big .code { font-family: var(--font-display); font-size: 4rem; letter-spacing: 0.3em; }
 
 /* ---------------------------------------------------------- fleet (host, sailing) */
-.fleet { flex: 1; padding: 1rem 1.2rem 2rem; display: grid; gap: 1.2rem; align-content: start; }
-.fleet.n1 { grid-template-columns: minmax(0, 1fr); max-width: min(1500px, calc((100vh - 290px) * 16 / 9)); min-width: min(100%, 640px); margin: 0 auto; width: 100%; }
+.fleet-foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 1.2rem 0.8rem; }
+.fleet-foot .spacer { flex: 1; }
+.fleet { flex: 1; padding: 1rem 1.2rem 0.4rem; display: grid; gap: 1.2rem; align-content: start; }
+.fleet.n1 { grid-template-columns: minmax(0, 1fr); max-width: min(1500px, calc((100vh - 230px) * 16 / 9)); min-width: min(100%, 640px); margin: 0 auto; width: 100%; }
 .fleet.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fleet.n3, .fleet.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fleet.n5, .fleet.n6, .fleet.n7, .fleet.n8 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -270,7 +296,7 @@ p { margin: 0 0 0.6em; }
 .ship-panel .panel-head h2 { font-size: 1.5rem; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ship-panel .scene-wrap { border-bottom: 2px solid var(--ink); }
 .ship-panel .panel-foot { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem 1rem; padding: 0.6rem 0.9rem 0.75rem; align-items: start; }
-.fleet.n1, .fleet.n2 { min-height: calc(100vh - 72px); align-content: stretch; }
+.fleet.n1, .fleet.n2 { min-height: calc(100vh - 64px); align-content: stretch; }
 .fleet.n1 .ship-panel, .fleet.n2 .ship-panel { height: 100%; }
 .ship-panel .panel-foot { flex: 1; }
 .ship-panel .latest { font-size: 1.05rem; min-height: 2.6em; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -295,7 +321,7 @@ p { margin: 0 0 0.6em; }
 .timer.urgent { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .winner-line { font-family: var(--font-display); font-size: 1.3rem; }
 
-.focus-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.2rem; padding: 1rem 1.2rem 2rem; flex: 1; align-items: start; }
+.focus-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.2rem; padding: 1rem 1.2rem 0.4rem; flex: 1; align-items: start; }
 @media (max-width: 1000px) { .focus-layout { grid-template-columns: 1fr; } }
 .crew-table { width: 100%; border-collapse: collapse; font-size: 1rem; }
 .crew-table td, .crew-table th { padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--tint-2); text-align: left; vertical-align: middle; }
@@ -381,8 +407,8 @@ p { margin: 0 0 0.6em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 
 @media (max-width: 900px) {
-  .harbour { grid-template-columns: 1fr; }
-  .harbour-side { border-right: 0; border-bottom: 3px double var(--ink); }
+  .lobby { height: auto; }
+  .ships-board { grid-template-columns: minmax(0, 1fr); width: 100%; }
   .join-code .code { font-size: 1.6rem; }
 }
 @media (max-width: 480px) {

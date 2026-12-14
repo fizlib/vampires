@@ -18,10 +18,8 @@ const LIMITS = {
   nameLength: 20,
 };
 
-const SHIP_NAMES = [
-  'Jūratė', 'Kastytis', 'Albatrosas', 'Šiaurės žvaigždė', 'Juodoji gulbė', 'Sidabrinė žuvėdra',
-  'Vėtrungė', 'Perkūnas', 'Gintarė', 'Baltijos vilkas', 'Audronė', 'Laumė', 'Neringa', 'Milžinas',
-];
+// Ships are simply numbered (Laivas 1, Laivas 2, …) so players can find theirs at a glance.
+const shipName = (n) => `Laivas ${n}`;
 
 const DEFAULT_SETTINGS = {
   nightTime: 45,
@@ -241,8 +239,7 @@ class Voyage {
   // ------------------------------------------------------------- host: harbour
   addShip() {
     if (this.ships.length >= LIMITS.maxShips) return fail('too_many_ships');
-    const used = new Set(this.ships.map((s) => s.name));
-    const name = SHIP_NAMES.find((n) => !used.has(n)) || `Laivas ${this.ships.length + 1}`;
+    const name = shipName(this.ships.length + 1);
     const usedSeeds = new Set(this.ships.map((s) => s.seed));
     let seed = 0;
     while (usedSeeds.has(seed)) seed++;
@@ -257,21 +254,13 @@ class Voyage {
     const idx = this.ships.findIndex((s) => s.id === shipId);
     if (idx < 0) return fail('no_ship');
     this.ships.splice(idx, 1);
+    this.ships.forEach((s, i) => { s.name = shipName(i + 1); });
     // Crew of the removed ship are spread over the remaining ships (or the dock).
     for (const p of this.players.values()) {
       if (p.shipId !== shipId) continue;
       const s = this.settings.autoAssign ? this.smallestShip() : null;
       p.shipId = s ? s.id : null;
     }
-    this.broadcast();
-    return ok();
-  }
-
-  renameShip(shipId, rawName) {
-    const ship = this.ships.find((s) => s.id === shipId);
-    const name = sanitizeText(rawName, 28);
-    if (!ship || name.length < 1) return fail('bad_name');
-    ship.name = name;
     this.broadcast();
     return ok();
   }

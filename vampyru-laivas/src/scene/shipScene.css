@@ -28,8 +28,7 @@
   inset: 0;
   pointer-events: none;
 }
-.ss-tag,
-.ss-plate {
+.ss-tag {
   position: absolute;
   left: 0;
   top: 0;
@@ -102,13 +101,9 @@
   height: 0.8em;
   display: block;
 }
-.ss-plate {
-  font-style: italic;
-  font-weight: 600;
-  font-size: calc(var(--ss-font) * 0.92);
-  color: var(--ss-tag-paper, var(--ss-paper));
-  background: var(--ss-tag-ink, var(--ss-ink));
-  border: 1px solid var(--ss-tag-paper, var(--ss-paper));
-  padding: 0 0.5em 0.06em;
-  letter-spacing: 0.08em;
-}
+
+/* Lobby: name tags can be dragged between ships and clicked for a menu. */
+.ss-interactive .ss-tag { pointer-events: auto; cursor: grab; }
+.ss-interactive .ss-tag:hover { color: var(--ss-tag-paper, var(--ss-paper)); background: var(--ss-tag-ink, var(--ss-ink)); z-index: 3; }
+.ss-interactive .ss-tag:active { cursor: grabbing; }
+.ss-tag[data-off='1'] { border-style: dashed; opacity: 0.7; }
