@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "game-server",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/index.js"],
+      "port": 3001
+    },
+    {
+      "name": "vampyru-laivas",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["vampyru-laivas/node_modules/vite/bin/vite.js", "vampyru-laivas", "--port", "5180", "--strictPort", "--host"],
+      "port": 5180
+    }
+  ]
+}

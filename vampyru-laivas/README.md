@@ -22,7 +22,7 @@ The same rules and roles as the original Vampires game, set aboard sailing ships
 cd server && npm install && npm start            # http://localhost:3001
 
 # terminal 2 – this client
-cd ship-client && npm install && npm run dev     # http://localhost:5173
+cd vampyru-laivas && npm install && npm run dev     # http://localhost:5173
 ```
 
 The Vite dev server proxies `/socket.io` to `localhost:3001`.
@@ -35,7 +35,7 @@ The Vite dev server proxies `/socket.io` to `localhost:3001`.
 
 - **Backend:** no separate deployment. The ship edition lives in the same Node server as the original game, in its own Socket.IO namespace `/ship` (`server/ship/`). Redeploying the server (Northflank, `server/Dockerfile`) is enough.
 - **Frontend:** a new Vercel project (a different URL from the original game):
-  - Root directory: `ship-client`
+  - Root directory: `vampyru-laivas`
   - Framework preset: Vite (build `npm run build`, output `dist`)
   - Environment variable: `VITE_SERVER_URL=https://<your-backend-host>`. This is the same backend URL the original client uses.
   - `vercel.json` already rewrites all paths to `index.html`, so `/vedejas` and `/KODAS` links work.
@@ -57,7 +57,7 @@ server/ship/
   voyage.js   Voyage – one hosted session: players, ships, settings, broadcasting
   bots.js     simple random test sailors (no AI)
   index.js    Socket.IO namespace /ship, voyage registry, cleanup of idle voyages
-ship-client/src/
+vampyru-laivas/src/
   host/       host console (harbour + fleet)
   player/     player screens
   scene/      animated 1-bit dithered ship scene
