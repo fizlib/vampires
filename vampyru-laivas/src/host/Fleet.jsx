@@ -35,10 +35,11 @@ export default function Fleet({ state }) {
   return (
     <div className={`app mood mood-${focus ? moodFor(focus.phase, focus.winner) : mood} paper-grain`}>
       {focus ? (
-        <FocusView game={focus} ship={ship} />
+        <FocusView key={focus.run} game={focus} ship={ship} onAgain={games.length > 1 ? () => setConfirm({ again: focus }) : null} />
       ) : (
         <main className={`fleet n${games.length}`}>
-          {games.map((g) => <ShipPanel key={g.id} game={g} ship={ship} onFocus={() => setFocusId(g.id)} big={games.length === 1} />)}
+          {games.map((g) => <ShipPanel key={g.id} game={g} ship={ship} onFocus={() => setFocusId(g.id)} big={games.length === 1}
+            onAgain={games.length > 1 ? () => setConfirm({ again: g }) : null} />)}
         </main>
       )}
 
@@ -64,6 +65,15 @@ export default function Fleet({ state }) {
       {confirm === 'endAll' && (
         <Confirm title="Baigti žaidimą?" text="Visuose laivuose bus atskleisti vaidmenys. Po to galėsite pradėti naują žaidimą." okText="Baigti" onOk={() => ship('*', 'end')} onClose={() => setConfirm(null)} />
       )}
+      {confirm?.again && (
+        <Confirm
+          title={`${confirm.again.name}: žaisti dar kartą?`}
+          text="Ta pati įgula iškart pradės naują žaidimą su naujais vaidmenimis. Kiti laivai plauks toliau."
+          okText="Žaisti dar kartą"
+          onOk={() => op('restartShip', { shipId: confirm.again.id })}
+          onClose={() => setConfirm(null)}
+        />
+      )}
     </div>
   );
 }
@@ -80,8 +90,16 @@ function PhaseLine({ game }) {
   );
 }
 
-function ShipControls({ game, ship, onFocus }) {
-  if (game.phase === 'GAME_OVER') return onFocus ? <div className="controls"><button className="btn small" onClick={onFocus}>Vaidmenys ir žurnalas</button></div> : null;
+function ShipControls({ game, ship, onFocus, onAgain }) {
+  if (game.phase === 'GAME_OVER') {
+    if (!onFocus && !onAgain) return null;
+    return (
+      <div className="controls stack">
+        {onFocus && <button className="btn small" onClick={onFocus}>Vaidmenys ir žurnalas</button>}
+        {onAgain && <button className="btn small primary" onClick={onAgain}>Žaisti dar kartą</button>}
+      </div>
+    );
+  }
   return (
     <div className="controls">
       {game.paused
@@ -118,7 +136,7 @@ function VoteTally({ game }) {
   );
 }
 
-function ShipPanel({ game, ship, onFocus, big }) {
+function ShipPanel({ game, ship, onFocus, onAgain, big }) {
   const crew = useMemo(() => sceneCrew(game), [game]);
   const latest = game.logs.filter((l) => l.key !== 'night.start' && !l.key.startsWith('win.')).slice(big ? -6 : -4).reverse();
   return (
@@ -138,13 +156,13 @@ function ShipPanel({ game, ship, onFocus, big }) {
           {game.phase === 'DAY_VOTE' && <VoteTally game={game} />}
           <ul>{latest.map((l) => <li key={l.id}>{logText(l)}</li>)}</ul>
         </div>
-        <ShipControls game={game} ship={ship} onFocus={onFocus} />
+        <ShipControls game={game} ship={ship} onFocus={onFocus} onAgain={onAgain} />
       </div>
     </section>
   );
 }
 
-function FocusView({ game, ship }) {
+function FocusView({ game, ship, onAgain }) {
   const [peek, setPeek] = useState(game.phase === 'GAME_OVER');
   const crew = useMemo(() => sceneCrew(game), [game]);
   const showRoles = peek || game.phase === 'GAME_OVER';
@@ -162,7 +180,7 @@ function FocusView({ game, ship }) {
           </div>
           <div className="panel-foot">
             <div className="small muted">{progress(game)}</div>
-            <ShipControls game={game} ship={ship} />
+            <ShipControls game={game} ship={ship} onAgain={onAgain} />
           </div>
         </section>
         {game.chat.length > 0 && (

@@ -125,6 +125,7 @@ function attach(io, { path = '/ship' } = {}) {
         case 'renamePlayer': return v.renamePlayer(a.playerId, a.name);
         case 'start': return v.start();
         case 'harbour': return v.returnToHarbour();
+        case 'restartShip': return v.restartShip(a.shipId);
         case 'ship': return v.shipControl(a.shipId, a.action, a);
         case 'close': {
           v.dispose();

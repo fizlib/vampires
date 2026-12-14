@@ -194,3 +194,34 @@ test('dock players join manned ships on start, not empty ones', async () => {
   await waitFor(() => V.host.last.games.length === 1);
   assert.strictEqual(V.host.last.games[0].crew.length, 7);
 });
+
+test('a finished ship can play again while the other ship is still at sea', async () => {
+  const V = await voyageWith(2, ['Ona', 'Jonas', 'Rasa', 'Tomas', 'Eglė', 'Lukas']);
+  assert.ok((await call(V.host, 'host:op', { op: 'start' })).ok);
+  await waitFor(() => V.host.last.games.length === 2);
+  const [a, b] = V.host.last.games;
+  const op = (args) => call(V.host, 'host:op', { op: 'restartShip', args });
+
+  // Only a finished ship may start over.
+  assert.strictEqual((await op({ shipId: a.id })).error, 'ship_not_finished');
+  assert.ok((await call(V.host, 'host:op', { op: 'ship', args: { shipId: a.id, action: 'end' } })).ok);
+  await waitFor(() => V.host.last.games.find((g) => g.id === a.id).phase === 'GAME_OVER');
+
+  // A latecomer waiting on the dock comes aboard the restarting ship.
+  const late = connect();
+  assert.ok((await call(late, 'player:join', { code: V.code, name: 'Vėlius' })).ok);
+  await waitFor(() => V.host.last.dock.length === 1);
+
+  assert.ok((await op({ shipId: a.id })).ok);
+  await waitFor(() => V.host.last.games.find((g) => g.id === a.id).phase === 'NIGHT');
+  const again = V.host.last.games.find((g) => g.id === a.id);
+  assert.notStrictEqual(again.run, a.run);
+  assert.strictEqual(again.crew.length, a.crew.length + 1);
+  assert.strictEqual(V.host.last.status, 'SAILING');
+  // The other ship sails on untouched.
+  const other = V.host.last.games.find((g) => g.id === b.id);
+  assert.strictEqual(other.run, b.run);
+  assert.strictEqual(other.phase, 'NIGHT');
+  await waitFor(() => late.last && late.last.game && late.last.game.me.role);
+  assert.strictEqual(late.last.game.run, again.run);
+});

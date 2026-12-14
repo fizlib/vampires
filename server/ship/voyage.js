@@ -58,6 +58,7 @@ class Voyage {
     this.players = new Map(); // id -> { id, token, name, shipId, isBot, sockets:Set, joinedAt }
     this.ships = [];
     this.games = new Map(); // shipId -> ShipGame
+    this.gameSeq = 0; // every ShipGame gets its own run number (a ship can play again mid-voyage)
     this.hostSockets = new Set();
     this.pending = null; // broadcast scheduled
     this.dirtyAll = false;
@@ -152,7 +153,7 @@ class Voyage {
       limits: LIMITS,
       ships: shipsLobby,
       dock,
-      games: this.status === 'SAILING' ? this.ships.filter((s) => this.games.has(s.id)).map((s) => ({ ...this.games.get(s.id).hostView(), seed: s.seed })) : [],
+      games: this.status === 'SAILING' ? this.ships.filter((s) => this.games.has(s.id)).map((s) => ({ ...this.games.get(s.id).hostView(), seed: s.seed, run: this.games.get(s.id).run })) : [],
     };
   }
 
@@ -167,7 +168,7 @@ class Voyage {
     const game = p.shipId && this.status === 'SAILING' ? this.games.get(p.shipId) : null;
     if (game && game.player(p.id)) {
       const ship = this.ships.find((s) => s.id === p.shipId);
-      return { ...base, game: { ...game.playerView(p.id), seed: ship ? ship.seed : 0 } };
+      return { ...base, game: { ...game.playerView(p.id), seed: ship ? ship.seed : 0, run: game.run } };
     }
     return base;
   }
@@ -380,24 +381,51 @@ class Voyage {
 
     this.status = 'SAILING';
     this.voyageNo++;
-    for (const ship of manned) {
-      const crew = this.crewOf(ship.id).map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }));
-      const game = new ShipGame({
-        id: ship.id,
-        name: ship.name,
-        crew,
-        settings: this.settings,
-        hooks: {
-          changed: () => { this.touch(); this.broadcast(ship.id); },
-          onPhase: (g) => this.bots.onPhase(g),
-          onChat: (g, m) => this.bots.onChat(g, m),
-          onJail: (g) => this.bots.onJail(g),
-          onJailChat: (g, m) => this.bots.onJailChat(g, m),
-        },
-      });
-      this.games.set(ship.id, game);
-    }
+    for (const ship of manned) this.games.set(ship.id, this.newGame(ship));
     for (const game of this.games.values()) game.start();
+    this.broadcast();
+    return ok();
+  }
+
+  newGame(ship) {
+    const crew = this.crewOf(ship.id).map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }));
+    const game = new ShipGame({
+      id: ship.id,
+      name: ship.name,
+      crew,
+      settings: this.settings,
+      hooks: {
+        changed: () => { this.touch(); this.broadcast(ship.id); },
+        onPhase: (g) => this.bots.onPhase(g),
+        onChat: (g, m) => this.bots.onChat(g, m),
+        onJail: (g) => this.bots.onJail(g),
+        onJailChat: (g, m) => this.bots.onJailChat(g, m),
+      },
+    });
+    game.run = ++this.gameSeq;
+    return game;
+  }
+
+  /**
+   * One finished ship plays again straight away (same crew, new roles) while the other
+   * ships are still at sea. Players waiting on the dock come aboard if there is room.
+   */
+  restartShip(shipId) {
+    if (this.status !== 'SAILING') return fail('not_sailing');
+    const ship = this.ships.find((s) => s.id === shipId);
+    const old = ship && this.games.get(shipId);
+    if (!old) return fail('no_ship');
+    if (old.state !== 'GAME_OVER') return fail('ship_not_finished');
+    if (this.settings.autoAssign) {
+      for (const p of [...this.players.values()].sort((a, b) => a.joinedAt - b.joinedAt)) {
+        if (!p.shipId && this.crewOf(shipId).length < LIMITS.maxCrew) p.shipId = shipId;
+      }
+    }
+    if (this.crewOf(shipId).length < LIMITS.minCrew) return fail('crew_too_small', { ships: [ship.name] });
+    old.dispose();
+    const game = this.newGame(ship);
+    this.games.set(shipId, game);
+    game.start();
     this.broadcast();
     return ok();
   }

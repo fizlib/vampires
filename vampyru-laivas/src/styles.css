@@ -315,6 +315,7 @@ p { margin: 0 0 0.6em; }
 .tally-n { font-variant-numeric: tabular-nums; font-family: var(--font-display); }
 .tally-row.enough .tally-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .ship-panel .controls { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+.ship-panel .controls.stack { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .phase-line { display: flex; align-items: baseline; gap: 0.6rem; }
 .phase-name { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: 0.04em; }
 .timer { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; }
