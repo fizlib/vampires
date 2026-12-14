@@ -41,10 +41,9 @@ export default function JoinCode({ code, compact = false }) {
       {open && (
         <Modal onClose={() => setOpen(false)} className="frame-double qr-modal">
           <div className="qr-big" onClick={() => setOpen(false)}>
-            <h2>Lipkite į laivą!</h2>
             {qr && <img src={qr} alt={`QR kodas: ${url}`} />}
             <div className="code">{code}</div>
-            <div>{shown}</div>
+            <div className="url">{shown}</div>
           </div>
         </Modal>
       )}

@@ -177,7 +177,7 @@ p { margin: 0 0 0.6em; }
 /* ---------------------------------------------------------- modal */
 .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, var(--ink) 55%, transparent); display: grid; place-items: center; padding: 1rem; animation: fade 0.15s; }
 .modal { width: min(520px, 100%); max-height: calc(100% - 2rem); overflow: auto; }
-.modal.qr-modal { width: min(760px, 100%); }
+.modal.qr-modal { width: auto; max-width: 100%; overflow: visible; padding: 1.5rem 2rem 1.25rem; cursor: pointer; }
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------------------------------------------------------- home */
@@ -276,9 +276,10 @@ p { margin: 0 0 0.6em; }
 .chip-menu button:disabled { opacity: 0.4; cursor: default; }
 .chip-menu hr { border: 0; border-top: 1px solid var(--tint-3); margin: 0.2rem 0; width: 100%; }
 
-.qr-big { display: grid; place-items: center; gap: 1rem; text-align: center; }
-.qr-big canvas, .qr-big img { width: min(70vmin, 520px); height: auto; image-rendering: pixelated; border: 4px double var(--ink); }
-.qr-big .code { font-family: var(--font-display); font-size: 4rem; letter-spacing: 0.3em; }
+.qr-big { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; }
+.qr-big canvas, .qr-big img { display: block; width: min(560px, 80vw, calc(100dvh - 14rem)); height: auto; image-rendering: pixelated; border: 4px double var(--ink); }
+.qr-big .code { font-family: var(--font-display); font-size: 3.5rem; line-height: 1; letter-spacing: 0.3em; margin-right: -0.3em; }
+.qr-big .url { font-size: 1.25rem; }
 
 /* ---------------------------------------------------------- fleet (host, sailing) */
 .fleet-foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 1.2rem 0.8rem; }
@@ -396,9 +397,11 @@ p { margin: 0 0 0.6em; }
 
 .wait-card { text-align: center; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; }
 .ship-roll { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
-.other-ships { display: grid; gap: 0.6rem; }
-.other-ships .os { border: 1px solid var(--ink); border-radius: var(--radius); padding: 0.45rem 0.7rem; font-size: 0.95rem; }
-.other-ships .os b { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; }
+.dots span { animation: dot 1.4s infinite; opacity: 0; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 15% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: 1; } }
 
 .loader { display: grid; place-items: center; flex: 1; padding: 3rem 1rem; text-align: center; gap: 1rem; }
 .wheel { width: 54px; height: 54px; animation: spin 3s linear infinite; }

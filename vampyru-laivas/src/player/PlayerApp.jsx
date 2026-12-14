@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call, noteServerTime, store, useConnected, useSocketEvent } from '../net.js';
-import { Brand, Loader, useToast } from '../ui.jsx';
+import { Loader, useToast } from '../ui.jsx';
 import { errorText, sailors } from '../lt.js';
 import { navigate } from '../router.js';
 import ShipScene from '../scene/ShipScene.jsx';
@@ -128,6 +128,10 @@ function JoinForm({ code, onJoin }) {
   );
 }
 
+function AnimatedDots() {
+  return <span className="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>;
+}
+
 function Waiting({ state, onLeave }) {
   const { me, ships, status } = state;
   const myShip = ships.find((s) => s.id === me.shipId);
@@ -144,13 +148,11 @@ function Waiting({ state, onLeave }) {
 
   return (
     <div className="app mood mood-morning paper-grain">
-      <header className="topbar"><Brand /><div className="spacer" /><span className="caps">{state.code}</span></header>
       <main className="player">
         <div className="player-body">
           {myShip ? (
             <>
               <div className="wait-card">
-                <span className="muted">Sveikas, <strong>{me.name}</strong>! Tavo laivas:</span>
                 <h1>{myShip.name}</h1>
               </div>
               <div className="player-scene">
@@ -159,7 +161,7 @@ function Waiting({ state, onLeave }) {
               <p className="center muted">
                 {status === 'SAILING'
                   ? 'Žaidimas jau vyksta. Prisijungsi kitame plaukime.'
-                  : `Įgulą sudaro ${sailors(myShip.crew.length)}. Laukiama, kol vedėjas pakels inkarą…`}
+                  : <>Įgulą sudaro {sailors(myShip.crew.length)}.<br />Laukiama, kol vedėjas pradės žaidimą<AnimatedDots /></>}
               </p>
             </>
           ) : (
@@ -171,16 +173,6 @@ function Waiting({ state, onLeave }) {
             </div>
           )}
 
-          {ships.length > 1 && (
-            <section>
-              <div className="ornament small">Kiti laivai</div>
-              <div className="other-ships" style={{ marginTop: '0.6rem' }}>
-                {ships.filter((s) => s.id !== me.shipId).map((s) => (
-                  <div className="os" key={s.id}><b>{s.name}</b> · {s.crew.map((c) => c.name).join(', ') || <span className="muted">tuščias</span>}</div>
-                ))}
-              </div>
-            </section>
-          )}
           {status === 'LOBBY' && (
             <div className="center"><button className="btn ghost small" onClick={onLeave}>Palikti žaidimą</button></div>
           )}
