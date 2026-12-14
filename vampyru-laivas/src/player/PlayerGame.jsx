@@ -79,7 +79,7 @@ function useSecretNotes(g, run) {
     // First render after (re)loading: only nudge about what this device has not nudged yet.
     if (seen.current === null) seen.current = Number(sessionStorage.getItem(seenKey) || 0);
     const fresh = list.filter((j) => j.id > seen.current);
-    if (fresh.length && readUpTo !== null) toast('Gavai slaptą žinutę. Palaikyk vaidmens mygtuką viršuje, kad perskaitytum.', { ms: 6000 });
+    if (fresh.length && readUpTo !== null) toast('Gavai slaptą žinutę. Paliesk „Tavo vaidmuo“ viršuje, kad perskaitytum.', { ms: 6000 });
     seen.current = Math.max(seen.current, maxId);
     try { sessionStorage.setItem(seenKey, String(seen.current)); } catch { /* ignore */ }
   }, [list, maxId, seenKey, readUpTo, toast]);
@@ -120,101 +120,61 @@ function useWakeLock(active) {
 }
 
 // ------------------------------------------------------------------ role
-const HOLD_MS = 280;
-
 /**
- * Press-and-hold "key" in the sticky top panel. The role sheet is
- * only visible while it is held, so it can never be left open by accident.
+ * Role button in the sticky top panel. Tapping it opens one panel with
+ * everything private; the panel stays open until it is closed again (or the
+ * phone is locked / the app is switched away from).
  */
 function RoleKey({ me, g, notes }) {
-  const [phase, setPhase] = useState('idle'); // idle | charging | open | nudge
-  const timer = useRef(null);
-  const openRef = useRef(false);
-  const chargingRef = useRef(false);
+  const [open, setOpen] = useState(false);
+  const closeBtn = useRef(null);
+  const markReadRef = useRef(notes.markRead);
+  markReadRef.current = notes.markRead;
 
-  const clear = () => { clearTimeout(timer.current); timer.current = null; };
-  const start = () => {
-    clear();
-    chargingRef.current = true;
-    setPhase('charging');
-    timer.current = setTimeout(() => {
-      chargingRef.current = false;
-      openRef.current = true;
-      setPhase('open');
-      if (navigator.vibrate) navigator.vibrate(15);
-    }, HOLD_MS);
-  };
-  const stop = () => {
-    const wasCharging = chargingRef.current;
-    chargingRef.current = false;
-    clear();
-    if (openRef.current) {
-      openRef.current = false;
-      notes.markRead();
-      setPhase('idle');
-    } else if (wasCharging) {
-      // Let go too early: remind them it is a hold, not a tap.
-      setPhase('nudge');
-      timer.current = setTimeout(() => { timer.current = null; setPhase('idle'); }, 1400);
-    }
-  };
-  const stopRef = useRef(stop);
-  stopRef.current = stop;
+  const show = () => { setOpen(true); notes.markRead(); };
+  const hide = useCallback(() => { setOpen(false); markReadRef.current(); }, []);
 
-  // Hide the moment the phone is put away or the app loses focus.
   useEffect(() => {
-    const hide = () => stopRef.current();
+    if (!open) return undefined;
+    closeBtn.current?.focus({ preventScroll: true });
+    const onKey = (e) => e.key === 'Escape' && hide();
     const onVis = () => document.visibilityState !== 'visible' && hide();
-    window.addEventListener('blur', hide);
+    document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onVis);
-    return () => { clearTimeout(timer.current); window.removeEventListener('blur', hide); document.removeEventListener('visibilitychange', onVis); };
-  }, []);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  }, [open, hide]);
 
-  const open = phase === 'open';
-  const sub = phase === 'nudge'
-    ? 'Laikyk pirštą nuspaudęs'
-    : open
-      ? 'Paleisk ir vėl pasislėps'
-      : notes.neverOpened
-        ? 'Pirmiausia sužinok, kas tu esi'
-        : notes.unread > 0
-          ? `Nauja slapta žinutė${notes.unread > 1 ? ` (${notes.unread})` : ''}`
-          : 'Vaidmuo, tikslas ir slaptos žinutės';
+  const sub = open
+    ? 'Uždaryk, kai perskaitysi'
+    : notes.neverOpened
+      ? 'Paliesk ir sužinok, kas tu esi'
+      : notes.unread > 0
+        ? `Nauja slapta žinutė${notes.unread > 1 ? ` (${notes.unread})` : ''}`
+        : 'Paliesk: vaidmuo, tikslas, žinutės';
 
   return (
     <>
       {open && (
-        <div className="role-sheet" role="dialog" aria-label="Tavo vaidmuo">
+        <div className="role-sheet" role="dialog" aria-modal="true" aria-label="Tavo vaidmuo">
           <div className="role-sheet-inner">
             <RoleDetails me={me} g={g} notes={notes.list} isNew={notes.isNew} />
+            <button ref={closeBtn} type="button" className="btn primary block role-sheet-close" onClick={hide}>
+              Uždaryti ir paslėpti
+            </button>
           </div>
         </div>
       )}
       <button
         type="button"
-        className={`role-key ${phase} ${notes.neverOpened || notes.unread ? 'attention' : ''}`}
-        style={{ '--hold-ms': `${HOLD_MS}ms` }}
-        aria-pressed={open}
-        aria-label="Laikyk nuspaudęs, kad pamatytum savo vaidmenį"
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-          start();
-        }}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-        onLostPointerCapture={stop}
-        onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } }}
-        onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); stop(); } }}
-        onBlur={() => openRef.current && stop()}
-        onContextMenu={(e) => e.preventDefault()}
+        className={`role-key ${open ? 'open' : 'idle'} ${notes.neverOpened || notes.unread ? 'attention' : ''}`}
+        aria-expanded={open}
+        onClick={open ? hide : show}
       >
-        <span className="role-key-fill" aria-hidden="true" />
         <span className="role-key-card" aria-hidden="true">
-          {open ? <RoleEmblem role={me.role} size={40} /> : <FingerMark />}
+          {open ? <span className="role-key-x">✕</span> : <EyeMark />}
         </span>
         <span className="role-key-text">
-          <span className="role-key-title">{open ? ROLE[me.role] : 'Laikyk: tavo vaidmuo'}</span>
+          <span className="role-key-title">{open ? 'Paslėpti vaidmenį' : 'Tavo vaidmuo'}</span>
           <span className="role-key-sub">{sub}</span>
         </span>
         {!open && notes.unread > 0 && <span className="role-key-badge" aria-hidden="true">{notes.unread}</span>}
@@ -223,13 +183,11 @@ function RoleKey({ me, g, notes }) {
   );
 }
 
-function FingerMark() {
+function EyeMark() {
   return (
-    <svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M12 30c-2-3-3-6-3-10a11 11 0 0 1 22 0" />
-      <path d="M16 33c-2-4-3-8-3-13a7 7 0 0 1 14 0c0 3 0 5-1 8" />
-      <path d="M20 34c-1.5-4-2-9-2-14a2 2 0 0 1 4 0c0 4 .5 7 2 11" />
-      <path d="M31 25c0 2-.3 4-1 6" />
+    <svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 20c4-7 9.5-10.5 16-10.5S32 13 36 20c-4 7-9.5 10.5-16 10.5S8 27 4 20z" />
+      <circle cx="20" cy="20" r="5.5" />
     </svg>
   );
 }
