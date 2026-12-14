@@ -337,6 +337,8 @@ p { margin: 0 0 0.6em; }
 .log .entry .when { font-family: var(--font-display); color: var(--muted); font-size: 0.85rem; padding-top: 0.15em; }
 .log .entry.round-start { margin-top: 0.4rem; border-top: 1px solid var(--tint-3); padding-top: 0.35rem; }
 .log .entry.round-start .txt { font-family: var(--font-display); }
+.log .entry.mine .txt { font-style: italic; }
+.log .entry .mine-mark { display: inline-block; vertical-align: -0.15em; margin-right: 0.3em; }
 
 /* ---------------------------------------------------------- player */
 .player { flex: 1; width: min(640px, 100%); margin: 0 auto; padding: 0 0 5rem; display: flex; flex-direction: column; }
@@ -368,7 +370,6 @@ p { margin: 0 0 0.6em; }
 .role-key-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .role-key-title { font-family: var(--font-display); font-size: 1.2rem; }
 .role-key-sub { font-size: 0.9rem; opacity: 0.8; }
-.role-key-badge { flex: none; min-width: 1.7em; padding: 0.05em 0.4em; border-radius: 1em; background: var(--ink); color: var(--paper); text-align: center; font-family: var(--font-display); }
 .role-key.attention.idle .role-key-card { animation: beckon 1.8s ease-in-out infinite; }
 @keyframes beckon { 0%, 60%, 100% { transform: none; } 30% { transform: rotate(-6deg) scale(1.06); } }
 
@@ -392,9 +393,6 @@ p { margin: 0 0 0.6em; }
 .role-facts { margin: 0; padding: 0.5rem 0.7rem; list-style: none; border: 1.5px dashed var(--ink); border-radius: var(--radius); display: flex; flex-direction: column; gap: 0.2rem; }
 .role-section h4 { margin: 0 0 0.2rem; font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; letter-spacing: 0.04em; border-bottom: 1px solid var(--tint-3); padding-bottom: 0.1rem; }
 .role-section p { margin: 0; }
-.log.notes { max-height: none; }
-.log.notes .entry.new .txt { font-weight: 600; }
-.log.notes .entry.new .when::after { content: ' •'; color: var(--ink); }
 
 .targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
 .target {

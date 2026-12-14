@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { call } from '../net.js';
-import { Timer, useAction, useToast } from '../ui.jsx';
-import { noteText, PHASE, PHASE_HINT, ROLE, ROLE_INFO, TEAM, WINNER, dayLabel } from '../lt.js';
+import { Timer, useAction } from '../ui.jsx';
+import { PHASE, PHASE_HINT, ROLE, ROLE_INFO, TEAM, WINNER, dayLabel } from '../lt.js';
 import { moodFor } from '../theme.js';
 import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
@@ -14,7 +14,7 @@ export default function PlayerGame({ state }) {
   const me = g.me;
   const over = g.phase === 'GAME_OVER';
   const mood = moodFor(g.phase, g.winner === 'HOST' ? null : g.winner);
-  const notes = useSecretNotes(g, g.run ?? state.voyageNo);
+  const roleSeen = useRoleSeen(`laivas.read.${g.run ?? state.voyageNo}.${me.id}`);
   usePhaseBuzz(g.phase);
   useWakeLock(!over);
 
@@ -36,7 +36,7 @@ export default function PlayerGame({ state }) {
           </div>
           <Timer timing={g} />
         </div>
-        {!over && <RoleKey me={me} g={g} notes={notes} />}
+        {!over && <RoleKey me={me} g={g} roleSeen={roleSeen} />}
       </header>
       <main className="player">
         <div className="player-body">
@@ -45,12 +45,12 @@ export default function PlayerGame({ state }) {
           </div>
 
           {over && <GameOver g={g} />}
-          {over && <section className="card"><RoleDetails me={me} g={g} notes={notes.list} /></section>}
+          {over && <section className="card"><RoleDetails me={me} g={g} /></section>}
           {!over && (me.alive ? <ActionArea g={g} /> : <DeadCard me={me} g={g} />)}
           <Chat g={g} />
           <section className="card">
             <h3 style={{ marginBottom: '0.5rem' }}>Laivo žurnalas</h3>
-            <LogList logs={g.logs} />
+            <LogList logs={g.logs} notes={g.journal} />
           </section>
         </div>
       </main>
@@ -59,43 +59,14 @@ export default function PlayerGame({ state }) {
 }
 
 // ------------------------------------------------------------------ hooks
-/**
- * The private journal ("secret notes"). New notes only ever toast a neutral
- * nudge – their text is shown inside the held role card, never on the open screen.
- */
-function useSecretNotes(g, run) {
-  const toast = useToast();
-  const seenKey = `laivas.seen.${run}.${g.me.id}`;
-  const readKey = `laivas.read.${run}.${g.me.id}`;
-  const seen = useRef(null);
-  const [readUpTo, setReadUpTo] = useState(() => {
-    const v = sessionStorage.getItem(readKey);
-    return v === null ? null : Number(v);
-  });
-  const list = useMemo(() => [...g.journal].filter((j) => j.key !== 'role.assigned').reverse(), [g.journal]);
-  const maxId = g.journal.reduce((m, j) => Math.max(m, j.id), 0);
-
-  useEffect(() => {
-    // First render after (re)loading: only nudge about what this device has not nudged yet.
-    if (seen.current === null) seen.current = Number(sessionStorage.getItem(seenKey) || 0);
-    const fresh = list.filter((j) => j.id > seen.current);
-    if (fresh.length && readUpTo !== null) toast('Gavai slaptą žinutę. Paliesk „Tavo vaidmuo“ viršuje, kad perskaitytum.', { ms: 6000 });
-    seen.current = Math.max(seen.current, maxId);
-    try { sessionStorage.setItem(seenKey, String(seen.current)); } catch { /* ignore */ }
-  }, [list, maxId, seenKey, readUpTo, toast]);
-
-  const markRead = useCallback(() => {
-    setReadUpTo(maxId);
-    try { sessionStorage.setItem(readKey, String(maxId)); } catch { /* ignore */ }
-  }, [maxId, readKey]);
-
-  return {
-    list,
-    neverOpened: readUpTo === null,
-    isNew: (n) => readUpTo !== null && n.id > readUpTo,
-    unread: readUpTo === null ? 0 : list.filter((n) => n.id > readUpTo).length,
-    markRead,
-  };
+/** Whether this player has opened the role panel yet (kept per device and game). */
+function useRoleSeen(key) {
+  const [seen, setSeen] = useState(() => sessionStorage.getItem(key) !== null);
+  const markSeen = useCallback(() => {
+    setSeen(true);
+    try { sessionStorage.setItem(key, '1'); } catch { /* ignore */ }
+  }, [key]);
+  return { seen, markSeen };
 }
 
 function usePhaseBuzz(phase) {
@@ -125,14 +96,13 @@ function useWakeLock(active) {
  * everything private; the panel stays open until it is closed again (or the
  * phone is locked / the app is switched away from).
  */
-function RoleKey({ me, g, notes }) {
+function RoleKey({ me, g, roleSeen }) {
   const [open, setOpen] = useState(false);
   const closeBtn = useRef(null);
-  const markReadRef = useRef(notes.markRead);
-  markReadRef.current = notes.markRead;
+  const { seen, markSeen } = roleSeen;
 
-  const show = () => { setOpen(true); notes.markRead(); };
-  const hide = useCallback(() => { setOpen(false); markReadRef.current(); }, []);
+  const show = () => { setOpen(true); markSeen(); };
+  const hide = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -146,18 +116,16 @@ function RoleKey({ me, g, notes }) {
 
   const sub = open
     ? 'Uždaryk, kai perskaitysi'
-    : notes.neverOpened
-      ? 'Paliesk ir sužinok, kas tu esi'
-      : notes.unread > 0
-        ? `Nauja slapta žinutė${notes.unread > 1 ? ` (${notes.unread})` : ''}`
-        : 'Paliesk: vaidmuo, tikslas, žinutės';
+    : seen
+      ? 'Paliesk: vaidmuo ir tikslas'
+      : 'Paliesk ir sužinok, kas tu esi';
 
   return (
     <>
       {open && (
         <div className="role-sheet" role="dialog" aria-modal="true" aria-label="Tavo vaidmuo">
           <div className="role-sheet-inner">
-            <RoleDetails me={me} g={g} notes={notes.list} isNew={notes.isNew} />
+            <RoleDetails me={me} g={g} />
             <button ref={closeBtn} type="button" className="btn primary block role-sheet-close" onClick={hide}>
               Uždaryti
             </button>
@@ -166,7 +134,7 @@ function RoleKey({ me, g, notes }) {
       )}
       <button
         type="button"
-        className={`role-key ${open ? 'open' : 'idle'} ${notes.neverOpened || notes.unread ? 'attention' : ''}`}
+        className={`role-key ${open ? 'open' : 'idle'} ${seen ? '' : 'attention'}`}
         aria-expanded={open}
         onClick={open ? hide : show}
       >
@@ -177,7 +145,6 @@ function RoleKey({ me, g, notes }) {
           <span className="role-key-title">{open ? 'Paslėpti vaidmenį' : 'Tavo vaidmuo'}</span>
           <span className="role-key-sub">{sub}</span>
         </span>
-        {!open && notes.unread > 0 && <span className="role-key-badge" aria-hidden="true">{notes.unread}</span>}
       </button>
     </>
   );
@@ -193,7 +160,7 @@ function EyeMark() {
 }
 
 /** Everything private about this player, in one place. */
-function RoleDetails({ me, g, notes, isNew = () => false }) {
+function RoleDetails({ me, g }) {
   const info = ROLE_INFO[me.role] || {};
   const team = TEAM[me.alignment] || TEAM.good;
   const allies = isVamp(me.role) ? g.crew.filter((c) => c.isVampire && c.id !== me.id) : [];
@@ -225,19 +192,6 @@ function RoleDetails({ me, g, notes, isNew = () => false }) {
         <h4>Tikslas</h4>
         <p>{team.goal}</p>
       </div>
-      {notes.length > 0 && (
-        <div className="role-section">
-          <h4>Slaptos žinutės</h4>
-          <div className="log notes">
-            {notes.map((n) => (
-              <div className={`entry ${isNew(n) ? 'new' : ''}`} key={n.id}>
-                <span className="when">{n.round ? `${n.phase === 'NIGHT' ? '☾' : '☀'}${n.round}` : '⚓'}</span>
-                <span className="txt">{noteText(n)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -460,7 +414,7 @@ function GameOver({ g }) {
   );
 }
 
-// ------------------------------------------------------------------ chat & journal
+// ------------------------------------------------------------------ chat
 function Chat({ g }) {
   const act = useAction();
   const [text, setText] = useState('');

@@ -85,6 +85,7 @@ class ShipGame {
     this.winner = null;
     this.journalSeq = 0;
     this.logSeq = 0;
+    this.eventSeq = 0; // shared order of public log lines and private notes
     this.chatSeq = 0;
     this.lastChatAt = new Map();
   }
@@ -103,12 +104,12 @@ class ShipGame {
   note(playerId, key, params = {}) {
     const p = this.player(playerId);
     if (!p) return;
-    p.journal.push({ id: ++this.journalSeq, round: this.round, phase: this.state, key, params, at: this.clock.now() });
+    p.journal.push({ id: ++this.journalSeq, seq: ++this.eventSeq, round: this.round, phase: this.state, key, params, at: this.clock.now() });
     if (p.journal.length > 80) p.journal.splice(0, p.journal.length - 80);
   }
 
   log(key, params = {}) {
-    this.logs.push({ id: ++this.logSeq, round: this.round, phase: this.state, key, params });
+    this.logs.push({ id: ++this.logSeq, seq: ++this.eventSeq, round: this.round, phase: this.state, key, params });
   }
 
   /** Schedule a callback that is dropped if the phase changes meanwhile (used by bots). */
