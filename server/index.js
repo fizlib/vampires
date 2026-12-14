@@ -66,6 +66,9 @@ const io = new Server(server, {
     }
 });
 
+// "Vampyrų laivas" (the ship edition) lives in its own Socket.IO namespace on the same server.
+require('./ship').attach(io);
+
 // In-memory storage
 const games = {};
 
