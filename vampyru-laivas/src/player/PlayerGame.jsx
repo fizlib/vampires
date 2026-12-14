@@ -70,12 +70,6 @@ function useRoleSeen(key, role) {
   });
   const status = seenRole === null ? 'new' : seenRole !== role ? 'changed' : 'seen';
 
-  const prev = useRef(status);
-  useEffect(() => {
-    if (status === 'changed' && prev.current !== 'changed' && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
-    prev.current = status;
-  }, [status]);
-
   const markSeen = useCallback(() => {
     setSeenRole(role);
     try { sessionStorage.setItem(key, role); } catch { /* ignore */ }
@@ -130,7 +124,7 @@ function RoleKey({ me, g, roleSeen }) {
 
   const sub = open
     ? 'Uždaryk, kai perskaitysi'
-    : { new: 'Paliesk ir sužinok, kas tu esi', changed: 'Tavo vaidmuo pasikeitė! Paliesk.', seen: 'Paliesk: vaidmuo ir tikslas' }[status];
+    : { new: 'Paliesk ir sužinok, kas tu esi', changed: 'Pažiūrėk į savo vaidmenį', seen: 'Paliesk: vaidmuo ir tikslas' }[status];
 
   return (
     <>
@@ -146,7 +140,7 @@ function RoleKey({ me, g, roleSeen }) {
       )}
       <button
         type="button"
-        className={`role-key ${open ? 'open' : 'idle'} ${status === 'seen' ? '' : 'attention'} ${status === 'changed' ? 'changed' : ''}`}
+        className={`role-key ${open ? 'open' : 'idle'} ${status === 'new' ? 'attention' : ''} ${status === 'changed' ? 'changed' : ''}`}
         aria-expanded={open}
         onClick={open ? hide : show}
       >
@@ -154,7 +148,7 @@ function RoleKey({ me, g, roleSeen }) {
           {open ? <span className="role-key-x">✕</span> : <EyeMark />}
         </span>
         <span className="role-key-text">
-          <span className="role-key-title">{open ? 'Paslėpti vaidmenį' : status === 'changed' ? 'Naujas vaidmuo' : 'Tavo vaidmuo'}</span>
+          <span className="role-key-title">{open ? 'Paslėpti vaidmenį' : 'Tavo vaidmuo'}</span>
           <span className="role-key-sub">{sub}</span>
         </span>
       </button>
