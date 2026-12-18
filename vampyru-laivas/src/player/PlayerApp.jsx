@@ -7,6 +7,7 @@ import ShipScene from '../scene/ShipScene.jsx';
 import PlayerGame from './PlayerGame.jsx';
 
 const KEY = 'laivas.player';
+const RETRY_MS = 2000;
 
 export default function PlayerApp({ code: urlCode }) {
   const connected = useConnected();
@@ -35,23 +36,32 @@ export default function PlayerApp({ code: urlCode }) {
   }, []));
 
   // Attach on every (re)connect: resume if we have an identity, otherwise check the code.
+  // The saved seat is forgotten only when the server says it is gone. Network trouble
+  // (timeout, connection dropped mid-request) just retries, or the player would have to
+  // join again under a new name and leave their old seat behind.
   useEffect(() => {
-    if (!connected || !code) return;
+    if (!connected || !code) return undefined;
     let alive = true;
-    (async () => {
+    let retry = null;
+    const later = () => { retry = setTimeout(attach, RETRY_MS); };
+    const attach = async () => {
       if (identity) {
         const res = await call('player:resume', { code, playerId: identity.playerId, token: identity.token });
-        if (!alive) return;
-        if (res.ok) return;
+        if (!alive || res.ok) return;
+        if (res.error !== 'voyage_not_found' && res.error !== 'player_not_found') { later(); return; }
         store.set(KEY, null);
-        setIdentity(null);
-        if (res.error === 'voyage_not_found') { setStatus('missing'); return; }
+        setIdentity(null); // runs this effect again, without the seat
+        if (res.error === 'voyage_not_found') setStatus('missing');
+        return;
       }
       const peek = await call('player:peek', { code });
       if (!alive) return;
-      setStatus(peek.ok ? 'form' : 'missing');
-    })();
-    return () => { alive = false; };
+      if (peek.ok) setStatus('form');
+      else if (peek.error === 'voyage_not_found') setStatus('missing');
+      else later();
+    };
+    attach();
+    return () => { alive = false; clearTimeout(retry); };
   }, [connected, code, identity]);
 
   const join = async (name) => {

@@ -45,22 +45,29 @@ export default function HostApp() {
     if (lost) toast('Ankstesnis žaidimas nebeegzistuoja, todėl sukurtas naujas.');
   }, [toast]);
 
-  // (Re)attach to the saved voyage on every (re)connect.
+  // (Re)attach to the saved voyage on every (re)connect. A new game is made only when the
+  // server says the old one is gone; network trouble just retries, so a blip on the host's
+  // connection never throws away the class's game.
   useEffect(() => {
-    if (!connected) return;
+    if (!connected) return undefined;
     const saved = store.get(KEY);
     if (!saved || !saved.code) {
       if (phaseRef.current === 'init') create(); // not after the host closed a game on purpose
-      return;
+      return undefined;
     }
     setPhase((p) => (p === 'ready' ? p : 'resuming'));
-    call('host:resume', saved).then((res) => {
-      if (!res.ok) {
-        store.set(KEY, null);
-        setState(null);
-        create({ lost: true });
-      }
-    });
+    let alive = true;
+    let retry = null;
+    const attach = async () => {
+      const res = await call('host:resume', saved);
+      if (!alive || res.ok) return;
+      if (res.error !== 'voyage_not_found') { retry = setTimeout(attach, 2000); return; }
+      store.set(KEY, null);
+      setState(null);
+      create({ lost: true });
+    };
+    attach();
+    return () => { alive = false; clearTimeout(retry); };
   }, [connected, create]);
 
   if (phase === 'ready' && state) {
