@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Brand, Confirm, Icon, Modal, Stepper, Toggle } from '../ui.jsx';
+import { Brand, Confirm, Icon, Modal, Stepper } from '../ui.jsx';
 import { clock, ROLE, sailors, plural } from '../lt.js';
 import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
@@ -182,12 +182,6 @@ function Settings({ state, op }) {
             </div>
           </>
         )}
-      </section>
-
-      <section className="side-section">
-        <h3>Taisyklės</h3>
-        <Toggle checked={settings.revealRoles} onChange={(v) => set({ revealRoles: v })}>Atskleisti žuvusiojo vaidmenį</Toggle>
-        <Toggle checked={settings.chatEnabled} onChange={(v) => set({ chatEnabled: v })}>Vampyrų pokalbis naktį telefonuose</Toggle>
       </section>
     </>
   );
