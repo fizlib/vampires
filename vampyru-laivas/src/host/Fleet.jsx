@@ -54,11 +54,11 @@ export default function Fleet({ state }) {
       {/* No top bar while sailing: the few fleet-wide controls sit quietly under the ships. */}
       <footer className="fleet-foot">
         {focus && <button className="btn small" onClick={() => setFocusId(null)}>← Visi laivai</button>}
+        <div className="spacer" />
         <div className="foot-join">
           <JoinCode code={state.code} compact />
           {waiting.length > 0 && <button className="btn small" onClick={() => setDockOpen(true)}>Laukia: {waiting.length}</button>}
         </div>
-        <div className="spacer" />
         <button className="btn small" onClick={toggleMute} aria-pressed={muted}
           title={muted ? 'Įjungti muziką' : 'Išjungti muziką'} aria-label={muted ? 'Įjungti muziką' : 'Išjungti muziką'}>
           <Icon name={muted ? 'muted' : 'sound'} />
