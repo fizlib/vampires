@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { call, noteServerTime, socket, store, useConnected, useSocketEvent } from '../net.js';
-import { Brand, Loader, useToast } from '../ui.jsx';
+import { Loader, useToast } from '../ui.jsx';
 import { errorText } from '../lt.js';
 import { navigate } from '../router.js';
 import HostLobby from './HostLobby.jsx';
 import Fleet from './Fleet.jsx';
-import ShipScene from '../scene/ShipScene.jsx';
 
 const KEY = 'laivas.host';
 
@@ -26,13 +25,16 @@ export default function HostApp() {
     setPhase('ready');
   }, []));
 
+  // The host closed the game: back to the home page (replacing this page in the history,
+  // so "back" doesn't land here and make a new game).
   useSocketEvent('host:closed', useCallback(() => {
     store.set(KEY, null);
     setState(null);
     setPhase('closed');
+    navigate('/', true);
   }, []));
 
-  // No game to resume: make one straight away, so "Sukurti žaidimą" is a single click.
+  // No game to resume: make one straight away, so "Sukurti naują žaidimą" is a single click.
   const create = useCallback(async ({ lost = false } = {}) => {
     if (creatingRef.current) return;
     creatingRef.current = true;
@@ -76,24 +78,15 @@ export default function HostApp() {
       : <HostLobby state={state} />;
   }
 
-  if (phase === 'closed' || phase === 'failed') {
+  if (phase === 'failed') {
     return (
       <div className="app mood mood-morning paper-grain">
-        <header className="topbar"><Brand /></header>
         <main className="home">
-          <div className="home-inner" style={{ width: 'min(620px, 100%)' }}>
-            <div className="home-title">
-              <h1>Vedėjo tiltelis</h1>
-              <p className="sub">Sukurk žaidimą, parodyk kodą klasei ir paskirstyk mokinius į laivus.</p>
-            </div>
-            <div className="home-scene"><ShipScene phase="LOBBY" crew={[]} seed={1} labels={false} /></div>
-            {phase === 'failed' && <div className="banner outline">Nepavyko sukurti žaidimo: {error}</div>}
-            <button className="btn primary big" onClick={() => create()} disabled={!connected}>
-              {phase === 'failed' ? 'Bandyti dar kartą' : 'Sukurti naują žaidimą'}
-            </button>
-            <p className="home-foot small muted">
-              Žaidėjas? <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Prisijungti prie žaidimo →</a>
-            </p>
+          <div className="home-inner card center">
+            <h2 style={{ marginBottom: '0.6rem' }}>Nepavyko sukurti žaidimo</h2>
+            <p>{error}</p>
+            <button className="btn primary" onClick={() => create()} disabled={!connected}>Bandyti dar kartą</button>
+            <p className="small"><a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>← Į pradžią</a></p>
           </div>
         </main>
       </div>

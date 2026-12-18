@@ -65,7 +65,7 @@ export default function Home() {
             )}
           </form>
           <p className="home-foot small muted">
-            Mokytojas ar vedėjas? <a href="/vedejas" onClick={(e) => { e.preventDefault(); navigate('/vedejas'); }}>Sukurti žaidimą →</a>
+            <a href="/vedejas" onClick={(e) => { e.preventDefault(); navigate('/vedejas'); }}>Sukurti naują žaidimą →</a>
           </p>
         </div>
       </main>
