@@ -20,6 +20,8 @@ export default function PlayerApp({ code: urlCode }) {
   const [state, setState] = useState(null);
   const [status, setStatus] = useState('init'); // init | form | missing | removed | ready
   const [removedReason, setRemovedReason] = useState(null);
+  // Once removed, stay on the "removed" message instead of offering the join form again.
+  const removed = useRef(false);
 
   useSocketEvent('player:state', useCallback((st) => {
     noteServerTime(st.serverNow);
@@ -27,7 +29,17 @@ export default function PlayerApp({ code: urlCode }) {
     setStatus('ready');
   }, []));
 
+  // The host gave this phone back a seat it had lost: save it and resume into it.
+  useSocketEvent('player:seat', useCallback(({ code: c, playerId, token, name }) => {
+    const id = { code: c, playerId, token, name };
+    store.set(KEY, id);
+    store.set('laivas.name', name);
+    setIdentity(id);
+    toast('Grįžai į savo vietą.');
+  }, [toast]));
+
   useSocketEvent('player:removed', useCallback(({ reason }) => {
+    removed.current = true;
     store.set(KEY, null);
     setIdentity(null);
     setState(null);
@@ -40,7 +52,7 @@ export default function PlayerApp({ code: urlCode }) {
   // (timeout, connection dropped mid-request) just retries, or the player would have to
   // join again under a new name and leave their old seat behind.
   useEffect(() => {
-    if (!connected || !code) return undefined;
+    if (!connected || !code || removed.current) return undefined;
     let alive = true;
     let retry = null;
     const later = () => { retry = setTimeout(attach, RETRY_MS); };

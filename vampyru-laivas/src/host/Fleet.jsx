@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Confirm, Icon, Timer } from '../ui.jsx';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Confirm, Icon, Modal, Timer } from '../ui.jsx';
 import { logText, PHASE, ROLE, ROLE_ORDER, WINNER, dayLabel } from '../lt.js';
 import LogList from '../LogList.jsx';
 import { moodFor } from '../theme.js';
@@ -7,6 +7,7 @@ import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
 import { useHostOp } from './HostApp.jsx';
 import { useNightMusic } from './nightMusic.js';
+import JoinCode from './JoinCode.jsx';
 import { store } from '../net.js';
 
 const MUTE_KEY = 'laivas.muted';
@@ -17,7 +18,11 @@ export default function Fleet({ state }) {
   const op = useHostOp();
   const [focusId, setFocusId] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [dockOpen, setDockOpen] = useState(false);
   const games = state.games;
+  // Players who joined during the game and wait for the next one, and the seats nobody is using.
+  const waiting = state.dock.filter((p) => !p.isBot);
+  const freeSeats = games.flatMap((g) => g.crew.filter((c) => !c.isBot && !c.connected).map((c) => ({ id: c.id, name: c.name, ship: g.name })));
   const allOver = games.every((g) => g.phase === 'GAME_OVER');
   const anyRunning = games.some((g) => g.phase !== 'GAME_OVER' && !g.paused);
   const anyPaused = games.some((g) => g.paused);
@@ -49,6 +54,10 @@ export default function Fleet({ state }) {
       {/* No top bar while sailing: the few fleet-wide controls sit quietly under the ships. */}
       <footer className="fleet-foot">
         {focus && <button className="btn small" onClick={() => setFocusId(null)}>← Visi laivai</button>}
+        <div className="foot-join">
+          <JoinCode code={state.code} compact />
+          {waiting.length > 0 && <button className="btn small" onClick={() => setDockOpen(true)}>Laukia: {waiting.length}</button>}
+        </div>
         <div className="spacer" />
         <button className="btn small" onClick={toggleMute} aria-pressed={muted}
           title={muted ? 'Įjungti muziką' : 'Išjungti muziką'} aria-label={muted ? 'Įjungti muziką' : 'Išjungti muziką'}>
@@ -69,6 +78,7 @@ export default function Fleet({ state }) {
         )}
       </footer>
 
+      {dockOpen && <DockModal waiting={waiting} seats={freeSeats} onClose={() => setDockOpen(false)} />}
       {confirm === 'endAll' && (
         <Confirm title="Baigti žaidimą?" text="Visuose laivuose bus atskleisti vaidmenys. Po to galėsite pradėti naują žaidimą." okText="Baigti" onOk={() => ship('*', 'end')} onClose={() => setConfirm(null)} />
       )}
@@ -82,6 +92,75 @@ export default function Fleet({ state }) {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Players waiting on the dock. Someone who lost their seat (other browser, cleared phone)
+ * and joined again can be given their old seat back, if that seat is offline.
+ */
+function DockModal({ waiting, seats, onClose }) {
+  const op = useHostOp();
+  const [pickId, setPickId] = useState(null);
+  const [seat, setSeat] = useState(null);
+  // Only someone who is online can take a seat; if they drop off meanwhile, go back to the list.
+  const pick = waiting.find((p) => p.id === pickId && p.connected);
+  const empty = waiting.length === 0;
+  useEffect(() => { if (empty) onClose(); }, [empty, onClose]);
+
+  if (pick && seat) {
+    return (
+      <Confirm
+        title="Grąžinti vietą?"
+        text={`„${pick.name}“ žais kaip „${seat.name}“ (${seat.ship}).`}
+        okText="Grąžinti"
+        onOk={() => { op('handover', { playerId: pick.id, seatId: seat.id }); onClose(); }}
+        onClose={() => setSeat(null)}
+      />
+    );
+  }
+
+  const actions = (back) => (
+    <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+      {back ? <button className="btn" onClick={() => setPickId(null)}>← Atgal</button> : <button className="btn" onClick={onClose}>Uždaryti</button>}
+    </div>
+  );
+
+  if (pick) {
+    return (
+      <Modal onClose={onClose}>
+        <h2 style={{ marginBottom: '0.3rem' }}>Kurią vietą grąžinti?</h2>
+        <p className="muted">Žaidėjui „{pick.name}“. Rodomi tik atsijungę žaidėjai.</p>
+        {seats.length ? (
+          <div className="seat-list">
+            {seats.map((s) => (
+              <button key={s.id} className="btn" onClick={() => setSeat(s)}>
+                <span>{s.name}</span><span className="muted small">{s.ship}</span>
+              </button>
+            ))}
+          </div>
+        ) : <p>Visi laivų žaidėjai prisijungę.</p>}
+        {actions(true)}
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal onClose={onClose}>
+      <h2 style={{ marginBottom: '0.3rem' }}>Laukia prieplaukoje</h2>
+      <p className="muted">Prisijungs kitame plaukime.</p>
+      <ul className="dock-list">
+        {waiting.map((p) => (
+          <li key={p.id}>
+            <span className={`chip ${p.connected ? '' : 'offline'}`}><span className="dot" />{p.name}</span>
+            <span className="spacer" />
+            {p.connected && seats.length > 0 && <button className="btn small" onClick={() => setPickId(p.id)}>Grąžinti vietą</button>}
+            <button className="btn small ghost" onClick={() => op('kick', { playerId: p.id })}>Pašalinti</button>
+          </li>
+        ))}
+      </ul>
+      {actions(false)}
+    </Modal>
   );
 }
 

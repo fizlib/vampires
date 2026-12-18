@@ -153,8 +153,19 @@ class Voyage {
       limits: LIMITS,
       ships: shipsLobby,
       dock,
-      games: this.status === 'SAILING' ? this.ships.filter((s) => this.games.has(s.id)).map((s) => ({ ...this.games.get(s.id).hostView(), seed: s.seed, run: this.games.get(s.id).run })) : [],
+      games: this.status === 'SAILING' ? this.ships.filter((s) => this.games.has(s.id)).map((s) => {
+        const game = this.games.get(s.id);
+        const view = game.hostView();
+        // Who is offline right now, so the host can hand a lost seat back.
+        const crew = view.crew.map((c) => ({ ...c, connected: c.isBot || this.isConnected(c.id) }));
+        return { ...view, crew, seed: s.seed, run: game.run };
+      }) : [],
     };
+  }
+
+  isConnected(playerId) {
+    const p = this.players.get(playerId);
+    return !!(p && p.sockets.size);
   }
 
   playerView(p) {
@@ -233,6 +244,29 @@ class Voyage {
     }
     this.players.delete(playerId);
     this.nsp.to(this.playerRoom(playerId)).emit('player:removed', { reason: 'left' });
+    this.broadcast();
+    return ok();
+  }
+
+  /**
+   * Someone lost their seat (another browser, a cleared phone) and joined again as a
+   * newcomer. The host gives them their old seat back: the newcomer's phone becomes that
+   * player and the newcomer entry is dropped. The seat gets a new key, so only the phone
+   * the host chose can use it. Only an offline seat can be handed over.
+   */
+  handover(newcomerId, seatId) {
+    const from = this.players.get(newcomerId);
+    const seat = this.players.get(seatId);
+    if (!from || !seat || from === seat || from.isBot || seat.isBot) return fail('player_not_found');
+    if (this.gameFor(from.id)) return fail('in_game');
+    if (seat.sockets.size) return fail('seat_online');
+    if (!from.sockets.size) return fail('player_offline');
+    seat.token = token();
+    if (!seat.vid) seat.vid = from.vid;
+    this.players.delete(from.id);
+    // The phone saves its new seat and resumes into it (see PlayerApp).
+    this.nsp.to(this.playerRoom(from.id)).emit('player:seat', { code: this.code, playerId: seat.id, token: seat.token, name: seat.name });
+    this.touch();
     this.broadcast();
     return ok();
   }

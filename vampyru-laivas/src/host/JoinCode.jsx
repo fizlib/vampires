@@ -15,8 +15,11 @@ function useQr(text, ink, paper) {
   return src;
 }
 
-/** QR button in the top bar; opens a big, projector-friendly QR code with the join code and link. */
-export default function JoinCode({ code }) {
+/**
+ * QR button in the top bar; opens a big, projector-friendly QR code with the join code and link.
+ * `compact`: a small button with the code written on it, for the in-game footer.
+ */
+export default function JoinCode({ code, compact = false }) {
   const [open, setOpen] = useState(false);
   const url = joinUrl(code);
   const shown = url.replace(/^https?:\/\//, '');
@@ -24,12 +27,16 @@ export default function JoinCode({ code }) {
   return (
     <>
       <button
-        className="icon-btn qr-btn"
+        className={compact ? 'btn small join-btn' : 'icon-btn qr-btn'}
         onClick={() => setOpen(true)}
         title={`Rodyti QR kodą (${code})`}
         aria-label={`Rodyti QR kodą, žaidimo kodas ${code.split('').join(' ')}`}
       >
-        {qr ? <img src={qr} alt="" style={{ width: '100%', height: '100%', imageRendering: 'pixelated' }} /> : 'QR'}
+        {compact ? (
+          <>{qr && <img src={qr} alt="" />}{code}</>
+        ) : (
+          qr ? <img src={qr} alt="" style={{ width: '100%', height: '100%', imageRendering: 'pixelated' }} /> : 'QR'
+        )}
       </button>
       {open && (
         <Modal onClose={() => setOpen(false)} className="frame-double qr-modal">

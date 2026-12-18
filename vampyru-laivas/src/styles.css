@@ -286,6 +286,15 @@ p { margin: 0 0 0.6em; }
 /* ---------------------------------------------------------- fleet (host, sailing) */
 .fleet-foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 1.2rem 0.8rem; }
 .fleet-foot .spacer { flex: 1; }
+.foot-join { display: flex; align-items: center; gap: 0.6rem; }
+.join-btn { letter-spacing: 0.12em; }
+.join-btn img { width: 24px; height: 24px; image-rendering: pixelated; }
+.dock-list { list-style: none; padding: 0; margin: 0.8rem 0 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.dock-list li { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.dock-list .chip { cursor: default; }
+.dock-list .spacer { flex: 1; }
+.seat-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
+.seat-list .btn { justify-content: space-between; }
 .fleet { flex: 1; padding: 1rem 1.2rem 0.4rem; display: grid; gap: 1.2rem; align-content: start; }
 .fleet.n1 { grid-template-columns: minmax(0, 1fr); max-width: min(1500px, calc((100vh - 230px) * 16 / 9)); min-width: min(100%, 640px); margin: 0 auto; width: 100%; }
 .fleet.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -495,6 +504,9 @@ p { margin: 0 0 0.6em; }
   .ship-panel .panel-foot { grid-template-columns: minmax(0, 1fr); padding: 0.5rem 0.7rem 0.7rem; }
   .fleet-foot { padding: 0.4rem 0.8rem 0.8rem; gap: 0.5rem; }
   .fleet-foot .btn { white-space: nowrap; }
+  /* The join code and waiting list get their own row, above the game controls. */
+  .fleet-foot { flex-wrap: wrap; }
+  .fleet-foot .foot-join { order: -1; flex-basis: 100%; }
   .focus-layout { padding: 0.8rem 0.8rem 0.4rem; }
 }
 @media (max-width: 480px) {

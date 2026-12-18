@@ -239,3 +239,41 @@ test('player:check tells the home page if a saved seat is still live, without jo
   assert.ok((await call(V.host, 'host:op', { op: 'close' })).ok);
   assert.strictEqual((await call(probe, 'player:check', seat)).error, 'voyage_not_found');
 });
+
+test('the host hands a lost seat back to a player who joined again', async () => {
+  const V = await voyageWith(1, ['Ona', 'Jonas', 'Rasa']);
+  assert.ok((await call(V.host, 'host:op', { op: 'start' })).ok);
+  for (const p of V.players) await waitFor(() => p.last && p.last.game && p.last.game.me.role);
+  const ona = V.players[0];
+  const role = ona.last.game.me.role;
+  const onaInGame = () => V.host.last.games[0].crew.find((c) => c.id === ona.playerId);
+  assert.strictEqual(onaInGame().connected, true);
+
+  // Ona's phone lost its seat, so she joins again under a new name and waits on the dock.
+  const fresh = connect();
+  const joined = await call(fresh, 'player:join', { code: V.code, name: 'Ona2' });
+  assert.ok(joined.ok);
+  await waitFor(() => V.host.last.dock.length === 1);
+  const args = { playerId: joined.playerId, seatId: ona.playerId };
+  const handover = () => call(V.host, 'host:op', { op: 'handover', args });
+
+  // Only the host can do it, and only for a seat that is offline.
+  assert.strictEqual((await call(fresh, 'host:op', { op: 'handover', args })).error, 'not_host');
+  assert.strictEqual((await handover()).error, 'seat_online');
+
+  ona.close();
+  await waitFor(() => onaInGame().connected === false);
+  const seat = new Promise((r) => fresh.once('player:seat', r));
+  assert.ok((await handover()).ok);
+  const id = await seat;
+  assert.strictEqual(id.playerId, ona.playerId);
+  assert.strictEqual(id.name, 'Ona');
+
+  // The phone resumes into Ona's seat and gets her role back.
+  assert.ok((await call(fresh, 'player:resume', id)).ok);
+  await waitFor(() => fresh.last && fresh.last.game);
+  assert.strictEqual(fresh.last.game.me.role, role);
+  await waitFor(() => V.host.last.dock.length === 0 && onaInGame().connected);
+  // The old key no longer opens the seat.
+  assert.strictEqual((await call(connect(), 'player:resume', { code: V.code, playerId: ona.playerId, token: ona.token })).error, 'player_not_found');
+});

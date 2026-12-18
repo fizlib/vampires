@@ -4,7 +4,7 @@
 // with the original game but nothing else: separate namespace, separate state.
 //
 // Client -> server events all take (payload, ack) and ack with { ok, error?, ... }.
-// Server -> client: 'host:state', 'player:state', 'player:removed'.
+// Server -> client: 'host:state', 'player:state', 'player:removed', 'player:seat'.
 
 const crypto = require('crypto');
 const { Voyage, safeEqual } = require('./voyage');
@@ -143,6 +143,7 @@ function attach(io, { path = '/ship', store = null } = {}) {
         case 'shuffle': return v.status === 'LOBBY' ? v.shuffleCrews() : { ok: false, error: 'already_sailing' };
         case 'addBot': return v.status === 'LOBBY' ? v.addBot(a.shipId) : { ok: false, error: 'already_sailing' };
         case 'kick': return v.kick(a.playerId);
+        case 'handover': return v.handover(a.playerId, a.seatId);
         case 'renamePlayer': return v.renamePlayer(a.playerId, a.name);
         case 'start': return v.start();
         case 'harbour': return v.returnToHarbour();
