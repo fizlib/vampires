@@ -22,6 +22,7 @@ const VOTE_GRACE_MS = 5000; // when every living crew member has voted, the vote
 const MAX_CHAT = 300;
 const MAX_JAIL_CHAT = 200;
 const CHAT_KEEP = 150;
+const MAX_HISTORY = 6000;
 
 const NIGHT_ROLE_ACTION = {
   Investigator: 'INVESTIGATE',
@@ -88,6 +89,10 @@ class ShipGame {
     this.eventSeq = 0; // shared order of public log lines and private notes
     this.chatSeq = 0;
     this.lastChatAt = new Map();
+    // Full record for the admin log: every phase, action, vote, chat line and private note.
+    this.history = [];
+    this.startedAt = null;
+    this.endedAt = null;
   }
 
   // ---------------------------------------------------------------- helpers
@@ -106,11 +111,22 @@ class ShipGame {
     if (!p) return;
     p.journal.push({ id: ++this.journalSeq, seq: ++this.eventSeq, round: this.round, phase: this.state, key, params, at: this.clock.now() });
     if (p.journal.length > 80) p.journal.splice(0, p.journal.length - 80);
+    this.track('note', { to: p.id, name: p.name, key, params });
   }
 
   log(key, params = {}) {
     this.logs.push({ id: ++this.logSeq, seq: ++this.eventSeq, round: this.round, phase: this.state, key, params });
+    this.track('log', { key, params });
   }
+
+  /** Append to the admin record (never shown to players). */
+  track(type, data = {}) {
+    if (this.history.length >= MAX_HISTORY) return;
+    this.history.push({ t: this.clock.now(), round: this.round, phase: this.state, type, ...data });
+  }
+
+  /** Name of a player for the record. */
+  nameOf(id) { const p = this.player(id); return p ? p.name : null; }
 
   /** Schedule a callback that is dropped if the phase changes meanwhile (used by bots). */
   later(ms, fn) {
@@ -126,7 +142,9 @@ class ShipGame {
 
   // ---------------------------------------------------------------- lifecycle
   start() {
+    this.startedAt = this.clock.now();
     this.assignRoles();
+    for (const p of this.players) p.startRole = p.role;
     for (const p of this.players) this.note(p.id, 'role.assigned', { role: p.role });
     const vamps = this.aliveVampires();
     for (const v of vamps) {
@@ -160,6 +178,7 @@ class ShipGame {
       this.phaseEndsAt = null;
       this.phaseEnd = null;
     }
+    this.track('phase', { seconds: seconds || 0 });
   }
 
   armTimer(ms) {
@@ -322,7 +341,24 @@ class ShipGame {
     for (const v of vamps) if (v.id !== exceptId) this.note(v.id, key, params);
   }
 
+  /** What everybody chose tonight, for the admin record. */
+  trackNight() {
+    const actions = [];
+    for (const [by, act] of Object.entries(this.nightActions)) {
+      actions.push({ by, name: this.nameOf(by), role: this.player(by)?.role, act: act.type, target: act.targetId, targetName: this.nameOf(act.targetId) });
+    }
+    for (const [by, target] of Object.entries(this.frames)) {
+      actions.push({ by, name: this.nameOf(by), role: this.player(by)?.role, act: 'FRAME', target, targetName: this.nameOf(target) });
+    }
+    if (this.jail) {
+      const { jailorId, prisonerId, execute } = this.jail;
+      actions.push({ by: jailorId, name: this.nameOf(jailorId), role: this.player(jailorId)?.role, act: 'JAIL', target: prisonerId, targetName: this.nameOf(prisonerId), execute: !!execute });
+    }
+    this.track('night', { actions });
+  }
+
   resolveNight() {
+    this.trackNight();
     const visits = new Map(); // targetId -> Set(actor names)
     const visit = (actorId, targetId) => {
       const a = this.player(actorId);
@@ -462,6 +498,10 @@ class ShipGame {
   }
 
   resolveVoting() {
+    this.track('votes', {
+      votes: Object.entries(this.votes).map(([by, target]) => ({ by, name: this.nameOf(by), target, targetName: this.nameOf(target) })),
+      living: this.living.length,
+    });
     const counts = this.voteCounts();
     const living = this.living.length;
     const top = Object.entries(counts).filter(([, n]) => n >= living / 2);
@@ -515,6 +555,7 @@ class ShipGame {
     const msg = { id: ++this.chatSeq, senderId: p.id, senderName: p.name, message: clean, vampire: true, at: this.clock.now() };
     this.chat.push(msg);
     if (this.chat.length > CHAT_KEEP) this.chat.splice(0, this.chat.length - CHAT_KEEP);
+    this.track('chat', { by: p.id, name: p.name, text: clean });
     this.changed();
     if (!p.isBot && this.hooks.onChat) this.hooks.onChat(this, msg);
     return ok();
@@ -532,6 +573,7 @@ class ShipGame {
     const msg = { id: ++this.chatSeq, from, message: clean, at: this.clock.now() };
     this.jail.chat.push(msg);
     if (this.jail.chat.length > 60) this.jail.chat.shift();
+    this.track('jailChat', { by: p.id, name: p.name, from, text: clean });
     this.changed();
     if (!p.isBot && this.hooks.onJailChat) this.hooks.onJailChat(this, msg);
     return ok();
@@ -548,6 +590,7 @@ class ShipGame {
   // ---------------------------------------------------------------- host controls
   skip() {
     if (!this.active || !this.phaseEnd) return fail('nothing_to_skip');
+    this.track('host', { action: 'skip' });
     const fn = this.phaseEnd;
     this.phaseEnd = null;
     this.clearTimer();
@@ -582,6 +625,7 @@ class ShipGame {
     if (!this.active || this.pausedRemaining !== null || !this.phaseEndsAt) return fail('cannot_pause');
     this.pausedRemaining = Math.max(0, this.phaseEndsAt - this.clock.now());
     this.clearTimer();
+    this.track('host', { action: 'pause' });
     this.changed();
     return ok();
   }
@@ -592,6 +636,7 @@ class ShipGame {
     this.pausedRemaining = null;
     this.phaseEndsAt = this.clock.now() + ms;
     this.armTimer(ms);
+    this.track('host', { action: 'resume' });
     this.changed();
     return ok();
   }
@@ -600,6 +645,7 @@ class ShipGame {
   addTime(seconds) {
     if (!this.active || !this.phaseEndsAt) return fail('cannot_extend');
     const delta = Math.max(-600, Math.min(600, Number(seconds) || 0)) * 1000;
+    this.track('host', { action: 'addTime', seconds: delta / 1000 });
     if (this.pausedRemaining !== null) {
       this.pausedRemaining = Math.max(1000, this.pausedRemaining + delta);
     } else {
@@ -613,6 +659,7 @@ class ShipGame {
 
   hostEnd() {
     if (this.state === PHASE.GAME_OVER) return ok();
+    this.track('host', { action: 'end' });
     this.finish('HOST');
     return ok();
   }
@@ -621,6 +668,7 @@ class ShipGame {
     const p = this.player(playerId);
     if (!p || this.state === PHASE.GAME_OVER) return fail('bad_target');
     if (p.alive === !!alive) return ok();
+    this.track('host', { action: alive ? 'revive' : 'kill', target: p.id, targetName: p.name });
     if (alive) {
       p.alive = true;
       p.deathRound = null;
@@ -643,6 +691,7 @@ class ShipGame {
   hostSetRole(playerId, role) {
     const p = this.player(playerId);
     if (!p || !ROLES[role] || this.state === PHASE.GAME_OVER) return fail('bad_target');
+    this.track('host', { action: 'role', target: p.id, targetName: p.name, from: p.role, role });
     p.role = role;
     p.alignment = alignmentOf(role);
     p.healsRemaining = role === 'Doctor' ? DOCTOR_HEALS : undefined;
@@ -659,9 +708,11 @@ class ShipGame {
   }
 
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
     this.clearTimer();
     this.clearBots();
+    if (this.hooks.onDispose) this.hooks.onDispose(this);
   }
 
   // ---------------------------------------------------------------- views
@@ -775,6 +826,29 @@ class ShipGame {
     };
   }
 
+  /** Everything about this game, for the saved log (admin only). */
+  recordView() {
+    return {
+      phase: this.state,
+      round: this.round,
+      winner: this.winner,
+      startedAt: this.startedAt,
+      endedAt: this.endedAt || null,
+      settings: this.settings,
+      crew: this.players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        startRole: p.startRole || p.role,
+        role: p.role,
+        alive: p.alive,
+        isTurned: p.isTurned,
+        deathCause: p.deathCause,
+        deathRound: p.deathRound,
+      })),
+      events: this.history,
+    };
+  }
 }
 
 function sanitizeText(text, max) {

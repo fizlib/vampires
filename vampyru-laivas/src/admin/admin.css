@@ -1,0 +1,188 @@
+/* ------------------------------------------------------------------
+   Admin panel: plain and quiet. Same ink colour and display face as the
+   game, but a clean sans-serif body for tables and numbers.
+------------------------------------------------------------------- */
+
+.adm {
+  --a-bg: #f3f4ee;
+  --a-card: #fdfdfb;
+  --a-ink: #1f2a2a;
+  --a-muted: #64706c;
+  --a-line: #dfe2d8;
+  --a-soft: #eef0e8;
+  --a-radius: 10px;
+  min-height: 100%;
+  background: var(--a-bg);
+  color: var(--a-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.adm h1, .adm h2, .adm h3 { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-weight: 600; letter-spacing: 0; margin: 0; line-height: 1.25; }
+.adm h1 { font-size: 1.6rem; }
+.adm h2 { font-size: 1.05rem; }
+.adm h3 { font-size: 0.95rem; }
+.adm p { margin: 0; }
+.adm a { color: inherit; }
+.adm :focus-visible { outline: 2px solid var(--a-ink); outline-offset: 2px; }
+.adm-muted { color: var(--a-muted); }
+.adm-small { font-size: 0.85rem; }
+
+/* ---------------------------------------------------------- top bar */
+.adm-top { background: var(--a-card); border-bottom: 1px solid var(--a-line); position: sticky; top: 0; z-index: 5; }
+.adm-top-in { max-width: 1080px; margin: 0 auto; padding: 0.6rem 1.25rem; display: flex; align-items: center; gap: 1.5rem; }
+.adm-brand { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-size: 1.2rem; text-decoration: none; white-space: nowrap; }
+.adm-brand svg { width: 24px; height: 24px; }
+.adm-nav { display: flex; gap: 0.25rem; }
+.adm-nav a { padding: 0.4rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--a-muted); font-weight: 500; }
+.adm-nav a:hover { color: var(--a-ink); background: var(--a-soft); }
+.adm-nav a.adm-on { color: var(--a-ink); background: var(--a-soft); }
+.adm-who { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.adm-email { color: var(--a-muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.adm-main { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+.adm-stack { display: flex; flex-direction: column; gap: 1rem; transition: opacity 0.2s; }
+.adm-loading { opacity: 0.6; }
+.adm-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.adm-head-side { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.adm-game-head { align-items: flex-start; }
+.adm-game-head p { margin-top: 0.3rem; }
+.adm-back { color: var(--a-muted); text-decoration: none; font-size: 0.9rem; align-self: flex-start; }
+.adm-back:hover { color: var(--a-ink); }
+
+/* ---------------------------------------------------------- controls */
+.adm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  padding: 0.45rem 0.9rem; border-radius: 8px; border: 1px solid var(--a-line);
+  background: var(--a-card); color: var(--a-ink); font-weight: 500; font-size: 0.9rem; cursor: pointer;
+}
+.adm-btn:hover { border-color: var(--a-muted); }
+.adm-btn:disabled { opacity: 0.6; cursor: default; }
+.adm-btn.adm-primary { background: var(--a-ink); border-color: var(--a-ink); color: #fff; padding: 0.65rem 1rem; font-size: 1rem; }
+.adm-btn.adm-ghost { background: transparent; }
+.adm-btn.adm-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+.adm-more { align-self: center; min-width: 12rem; }
+
+.adm-seg { display: inline-flex; background: var(--a-soft); border-radius: 8px; padding: 3px; gap: 2px; }
+.adm-seg button { border: 0; background: transparent; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.85rem; color: var(--a-muted); cursor: pointer; font-weight: 500; }
+.adm-seg button.adm-on { background: var(--a-card); color: var(--a-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.adm-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.adm-search { width: min(320px, 100%); padding: 0.5rem 0.75rem; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-card); font-size: 0.95rem; }
+.adm-filter { display: flex; align-items: center; gap: 0.75rem; font-weight: 500; }
+
+.adm-checks { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.adm-checks label { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.6rem; border: 1px solid var(--a-line); border-radius: 999px; font-size: 0.82rem; color: var(--a-muted); cursor: pointer; user-select: none; }
+.adm-checks label.adm-on { color: var(--a-ink); background: var(--a-soft); border-color: var(--a-soft); }
+.adm-checks input { margin: 0; accent-color: var(--a-ink); }
+
+/* ---------------------------------------------------------- cards & tiles */
+.adm-card { background: var(--a-card); border: 1px solid var(--a-line); border-radius: var(--a-radius); padding: 1.1rem 1.25rem; }
+.adm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.adm-card-head p { margin-top: 0.15rem; }
+.adm-empty, .adm-failed { color: var(--a-muted); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+.adm-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.adm-tile { background: var(--a-card); border: 1px solid var(--a-line); border-radius: var(--a-radius); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.adm-tile-label { font-size: 0.85rem; color: var(--a-muted); }
+.adm-tile-value { font-size: 1.9rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.adm-tile-sub { font-size: 0.8rem; color: var(--a-muted); }
+
+.adm-live { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 1.25rem; padding: 0.6rem 1rem; border-radius: var(--a-radius); background: var(--a-soft); font-size: 0.9rem; }
+.adm-live b { font-variant-numeric: tabular-nums; }
+.adm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--a-muted); margin-right: -0.8rem; }
+.adm-live.adm-busy .adm-dot { background: #2f7d4f; box-shadow: 0 0 0 3px rgb(47 125 79 / 0.18); }
+
+/* ---------------------------------------------------------- chart */
+.adm-chart { position: relative; width: 100%; }
+.adm-chart svg { display: block; overflow: visible; }
+.adm-grid { stroke: var(--a-line); stroke-width: 1; shape-rendering: crispEdges; }
+.adm-axis { fill: var(--a-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.adm-peak { fill: var(--a-ink); font-weight: 600; }
+.adm-bar { fill: var(--a-ink); transition: opacity 0.12s; }
+.adm-bar.adm-dim { opacity: 0.3; }
+.adm-tip {
+  position: absolute; top: 4px; transform: translateX(12px); pointer-events: none;
+  background: var(--a-card); border: 1px solid var(--a-line); border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.1);
+  padding: 0.5rem 0.7rem; font-size: 0.82rem; min-width: 11rem; z-index: 2;
+}
+.adm-tip.adm-tip-left { transform: translateX(calc(-100% - 12px)); }
+.adm-tip-day { font-weight: 600; margin-bottom: 0.25rem; white-space: nowrap; }
+.adm-tip div:not(.adm-tip-day) { display: flex; justify-content: space-between; gap: 1rem; color: var(--a-muted); }
+.adm-tip div.adm-on { color: var(--a-ink); }
+.adm-tip b { font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------- tables */
+.adm-table-wrap { overflow-x: auto; margin: 0 -0.25rem; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.adm-table th { text-align: left; font-weight: 500; color: var(--a-muted); font-size: 0.8rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--a-line); white-space: nowrap; }
+.adm-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--a-soft); vertical-align: top; }
+.adm-table tr:last-child td { border-bottom: 0; }
+.adm-table .adm-num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-table tr.adm-empty-row td { color: var(--a-muted); }
+.adm-table a { text-underline-offset: 2px; }
+
+.adm-tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 4px; background: var(--a-soft); color: var(--a-muted); font-size: 0.75rem; line-height: 1.5; vertical-align: 1px; }
+.adm-tag.adm-tag-win { background: #e3ecd2; color: #2f4a1a; }
+.adm-ev .adm-tag:first-child { margin-left: 0; }
+
+.adm-badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 500; white-space: nowrap; background: #ebebe6; color: #52524c; }
+.adm-badge.adm-badge-lg { font-size: 0.9rem; padding: 0.3rem 0.8rem; }
+.adm-badge.adm-t-good { background: #e3ecd2; color: #2f4a1a; }
+.adm-badge.adm-t-evil { background: #f6dcd8; color: #7a1d1d; }
+.adm-badge.adm-t-jester { background: #ece1f4; color: #4a2a6b; }
+.adm-badge.adm-t-live { background: #dbe8ef; color: #12425c; }
+
+/* ---------------------------------------------------------- games list */
+.adm-day { padding: 0.9rem 1rem 0.5rem; }
+.adm-day-title { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.4rem; padding: 0 0.25rem; }
+.adm-games { list-style: none; margin: 0; padding: 0; }
+.adm-games li + li { border-top: 1px solid var(--a-soft); }
+.adm-game {
+  display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto 9.5rem; align-items: center; gap: 0.75rem;
+  padding: 0.6rem 0.25rem; text-decoration: none; border-radius: 6px;
+}
+.adm-game:hover { background: var(--a-soft); }
+.adm-game-time { font-variant-numeric: tabular-nums; color: var(--a-muted); }
+.adm-game-name { min-width: 0; }
+.adm-game-names { display: block; color: var(--a-muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-game-meta { color: var(--a-muted); font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-game .adm-badge { justify-self: end; }
+
+/* ---------------------------------------------------------- one game */
+.adm-timeline { display: flex; flex-direction: column; gap: 0.9rem; }
+.adm-sec { border-left: 3px solid var(--a-line); padding: 0.1rem 0 0.1rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.adm-sec.adm-sec-night { border-left-color: #8aa6b8; }
+.adm-sec h3 { display: flex; align-items: baseline; gap: 0.6rem; }
+.adm-ev { font-size: 0.9rem; }
+.adm-ev.adm-ev-log { font-weight: 600; }
+.adm-ev.adm-ev-note { display: flex; gap: 0.45rem; align-items: flex-start; }
+.adm-eye { flex: none; margin-top: 0.15rem; color: var(--a-muted); }
+.adm-ev.adm-ev-rows { display: flex; flex-direction: column; gap: 0.15rem; background: var(--a-soft); border-radius: 8px; padding: 0.5rem 0.7rem; }
+.adm-row .adm-tag { margin-left: 0.5rem; }
+.adm-quote { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------- login */
+.adm-login { display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.adm-login-card { width: min(380px, 100%); display: flex; flex-direction: column; gap: 0.9rem; padding: 1.75rem; }
+.adm-login-card h1 { font-size: 1.4rem; margin-top: 0.75rem; }
+.adm-login-card .adm-muted { margin-top: -0.5rem; font-size: 0.9rem; }
+.adm-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; font-weight: 500; }
+.adm-field input { padding: 0.6rem 0.75rem; border: 1px solid var(--a-line); border-radius: 8px; background: #fff; font-size: 1rem; font-weight: 400; }
+.adm-field input:focus { border-color: var(--a-ink); outline: none; }
+.adm-error { color: #9b2420; font-size: 0.9rem; }
+
+/* ---------------------------------------------------------- narrow screens */
+@media (max-width: 760px) {
+  .adm-top-in { flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.5rem 1rem; }
+  .adm-who { margin-left: auto; }
+  .adm-email { display: none; }
+  .adm-nav { order: 3; width: 100%; }
+  .adm-main { padding: 1rem 0.75rem 3rem; }
+  .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-card { padding: 0.9rem; }
+  .adm-game { grid-template-columns: 3rem minmax(0, 1fr) auto; }
+  .adm-game-meta { grid-column: 2; grid-row: 2; }
+  .adm-game .adm-badge { grid-column: 3; grid-row: 1 / span 2; }
+}

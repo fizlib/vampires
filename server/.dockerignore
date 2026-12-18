@@ -3,3 +3,6 @@
 node_modules
 logs
 npm-debug.log*
+
+# Ship edition saved logs (games + daily stats)
+data/

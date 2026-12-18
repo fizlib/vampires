@@ -28,9 +28,22 @@ function newCode(taken) {
 
 const normCode = (c) => (typeof c === 'string' ? c.trim().toUpperCase().slice(0, 8) : '');
 
-function attach(io, { path = '/ship' } = {}) {
+/** The browser's random id (sent in the socket handshake), used only for counting visitors. */
+const visitorId = (socket) => {
+  const v = socket.handshake && socket.handshake.auth && socket.handshake.auth.vid;
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : null;
+};
+
+/**
+ * @param {object} io  Socket.IO server
+ * @param {object} [opts]
+ * @param {string} [opts.path]
+ * @param {import('./store').ShipStore} [opts.store]  saved logs + daily counts (off when missing)
+ */
+function attach(io, { path = '/ship', store = null } = {}) {
   const nsp = io.of(path);
   const voyages = new Map();
+  const count = (fn) => { if (store) { try { fn(store); } catch (e) { console.error('[ship] stats failed:', e); } } };
 
   // Very small per-socket rate limiter (protects against runaway clients).
   const allow = (socket) => {
@@ -80,17 +93,26 @@ function attach(io, { path = '/ship' } = {}) {
   };
 
   nsp.on('connection', (socket) => {
-    socket.data = { code: null, role: null, playerId: null };
+    socket.data = { code: null, role: null, playerId: null, vid: visitorId(socket) };
 
     handle(socket, 'time:sync', () => ({ ok: true, now: Date.now() }));
+
+    // A page was opened (sent once per page load, not on reconnects).
+    handle(socket, 'site:visit', () => {
+      if (socket.data.visited) return { ok: true };
+      socket.data.visited = true;
+      count((s) => s.visit(socket.data.vid));
+      return { ok: true };
+    });
 
     // ---------------------------------------------------------------- host
     handle(socket, 'host:create', () => {
       if (voyages.size >= MAX_VOYAGES) return { ok: false, error: 'server_full' };
       unbind(socket);
       const code = newCode(voyages);
-      const v = new Voyage({ code, nsp });
+      const v = new Voyage({ code, nsp, store });
       voyages.set(code, v);
+      count((s) => s.voyageCreated(code));
       socket.data.code = code;
       socket.data.role = 'host';
       v.attachHost(socket);
@@ -151,6 +173,7 @@ function attach(io, { path = '/ship' } = {}) {
       if (!v) return { ok: false, error: 'voyage_not_found' };
       const res = v.join(name);
       if (!res.ok) return res;
+      res.player.vid = socket.data.vid;
       unbind(socket);
       socket.data.code = v.code;
       socket.data.role = 'player';
@@ -164,6 +187,7 @@ function attach(io, { path = '/ship' } = {}) {
       if (!v) return { ok: false, error: 'voyage_not_found' };
       const res = v.resume(playerId, token);
       if (!res.ok) return res;
+      if (!res.player.vid) res.player.vid = socket.data.vid;
       unbind(socket);
       socket.data.code = v.code;
       socket.data.role = 'player';
@@ -225,7 +249,18 @@ function attach(io, { path = '/ship' } = {}) {
   }, SWEEP_MS);
   sweep.unref && sweep.unref();
 
-  return { nsp, voyages, stop: () => clearInterval(sweep) };
+  /** What is happening right now, for the admin panel. */
+  const liveView = () => {
+    let sailing = 0, ships = 0, players = 0, hosts = 0;
+    for (const v of voyages.values()) {
+      if (v.status === 'SAILING') { sailing++; ships += v.games.size; }
+      if (v.hostSockets.size) hosts++;
+      for (const p of v.players.values()) if (!p.isBot && p.sockets.size) players++;
+    }
+    return { voyages: voyages.size, sailing, ships, players, hosts };
+  };
+
+  return { nsp, voyages, store, liveView, stop: () => clearInterval(sweep) };
 }
 
 module.exports = { attach };

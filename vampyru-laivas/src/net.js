@@ -5,11 +5,29 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 // Dev: Vite proxies /socket.io to localhost:3001. Prod: set VITE_SERVER_URL.
 const SERVER_URL = (import.meta.env.VITE_SERVER_URL || '').replace(/\/$/, '');
 
+// A random id for this browser, used only to count unique visitors per day.
+function visitorId() {
+  try {
+    let id = localStorage.getItem('laivas.vid');
+    if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('laivas.vid', id);
+    }
+    return id;
+  } catch { return null; }
+}
+
 export const socket = io(`${SERVER_URL}/ship`, {
   transports: ['websocket', 'polling'],
   reconnectionDelay: 500,
   reconnectionDelayMax: 4000,
+  auth: { vid: visitorId() },
 });
+
+// Count this page load once (not on reconnects). Admin pages are not counted.
+if (!window.location.pathname.startsWith('/admin')) {
+  socket.once('connect', () => socket.emit('site:visit', {}));
+}
 
 /** Emit with acknowledgement. Resolves to { ok, error, ... }; never rejects. */
 export function call(event, payload = {}, timeoutMs = 8000) {

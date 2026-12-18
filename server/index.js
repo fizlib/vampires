@@ -67,7 +67,18 @@ const io = new Server(server, {
 });
 
 // "Vampyrų laivas" (the ship edition) lives in its own Socket.IO namespace on the same server.
-require('./ship').attach(io);
+// Every ship game is saved (Postgres when SHIP_DATABASE_URL is set, else files in
+// SHIP_DATA_DIR) and can be read in the admin panel (/admin on the ship site, API at /ship-admin).
+const shipStore = require('./ship/store').createStore();
+const ship = require('./ship').attach(io, { store: shipStore });
+app.use('/ship-admin', require('./ship/admin').adminRouter({ store: shipStore, ship }));
+// Write unsaved logs before the process stops (a redeploy sends SIGTERM).
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    const quit = setTimeout(() => process.exit(0), 8000);
+    Promise.resolve(shipStore.flush()).catch(() => {}).finally(() => { clearTimeout(quit); process.exit(0); });
+  });
+}
 
 // In-memory storage
 const games = {};

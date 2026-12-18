@@ -46,9 +46,10 @@ function cleanName(raw) {
 }
 
 class Voyage {
-  constructor({ code, nsp }) {
+  constructor({ code, nsp, store = null }) {
     this.code = code;
     this.nsp = nsp;
+    this.store = store; // saved logs + daily counts (optional)
     this.hostToken = token();
     this.createdAt = Date.now();
     this.lastActivity = Date.now();
@@ -382,7 +383,7 @@ class Voyage {
     this.status = 'SAILING';
     this.voyageNo++;
     for (const ship of manned) this.games.set(ship.id, this.newGame(ship));
-    for (const game of this.games.values()) game.start();
+    for (const game of this.games.values()) { game.start(); this.recordStart(game); }
     this.broadcast();
     return ok();
   }
@@ -395,7 +396,9 @@ class Voyage {
       crew,
       settings: this.settings,
       hooks: {
-        changed: () => { this.touch(); this.broadcast(ship.id); },
+        changed: () => { this.touch(); this.broadcast(ship.id); this.saveLater(game); },
+        onFinish: (g) => this.recordEnd(g),
+        onDispose: (g) => this.recordEnd(g),
         onPhase: (g) => this.bots.onPhase(g),
         onChat: (g, m) => this.bots.onChat(g, m),
         onJail: (g) => this.bots.onJail(g),
@@ -405,6 +408,26 @@ class Voyage {
     game.run = ++this.gameSeq;
     return game;
   }
+
+  // ------------------------------------------------------------- saved logs
+  /** Never let a logging problem break a game. */
+  withStore(fn) {
+    if (!this.store) return;
+    try { fn(this.store); } catch (e) { console.error(`[voyage ${this.code}] log failed:`, e); }
+  }
+
+  recordStart(game) {
+    this.withStore((store) => {
+      const players = game.players.filter((p) => !p.isBot).map((p) => {
+        const vp = this.players.get(p.id);
+        return (vp && vp.vid) || `${this.code}:${p.id}`;
+      });
+      store.gameStarted({ voyage: this, game, players });
+    });
+  }
+
+  saveLater(game) { this.withStore((store) => store.gameChanged(game)); }
+  recordEnd(game) { this.withStore((store) => store.gameEnded(game)); }
 
   /**
    * One finished ship plays again straight away (same crew, new roles) while the other
@@ -426,6 +449,7 @@ class Voyage {
     const game = this.newGame(ship);
     this.games.set(shipId, game);
     game.start();
+    this.recordStart(game);
     this.broadcast();
     return ok();
   }
