@@ -51,7 +51,7 @@ export default function HostLobby({ state }) {
             <div className="display" style={{ fontSize: '1.6rem' }}>{total}</div>
             <div className="small muted">{plural(total, 'jūreivis', 'jūreiviai', 'jūreivių')}</div>
           </div>
-          {/* On phones only the wheel icon shows (see styles.css). */}
+          {/* On phones only the gear icon shows (see styles.css). */}
           <button className="btn big settings-btn" onClick={() => setSettingsOpen(true)} aria-label="Nustatymai" title="Nustatymai">
             <Icon name="settings" size={28} />
             <span className="btn-label">Nustatymai</span>

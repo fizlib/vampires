@@ -201,7 +201,7 @@ p { margin: 0 0 0.6em; }
 .topbar.topbar-3 { display: grid; grid-template-columns: 1fr auto 1fr; }
 .topbar-end { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
 .qr-btn { width: 52px; height: 52px; padding: 2px; }
-.settings-btn .icon { display: none; } /* the wheel replaces the label on phones */
+.settings-btn .icon { display: none; } /* the gear replaces the label on phones */
 
 /* ---------------------------------------------------------- host lobby */
 /* The ships are the screen: big numbers, crew names on deck. Settings live in a drawer. */
@@ -473,7 +473,7 @@ p { margin: 0 0 0.6em; }
   .topbar-3 .qr-btn { width: 46px; height: 46px; flex: none; }
   .topbar-3 .topbar-end { flex: 1; min-width: 0; gap: 0.5rem; }
   .topbar-3 .topbar-end .btn.big { flex: 1 1 auto; min-height: 46px; font-size: 1rem; padding: 0.4em 0.6em; white-space: nowrap; }
-  /* No crew total (each ship shows its own); settings becomes a square wheel button at the far right. */
+  /* No crew total (each ship shows its own); settings becomes a square gear button at the far right. */
   .topbar-3 .crew-total { display: none; }
   .topbar-3 .topbar-end .btn.big.settings-btn { flex: none; order: 1; width: 46px; padding: 0; }
   .topbar-3 .settings-btn .icon { display: block; }
