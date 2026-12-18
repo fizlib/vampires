@@ -182,6 +182,14 @@ function attach(io, { path = '/ship', store = null } = {}) {
       return { ok: true, code: v.code, playerId: res.player.id, token: res.player.token };
     });
 
+    // Is this saved seat still in a live voyage? Read-only: does not attach the socket.
+    handle(socket, 'player:check', ({ code, playerId, token }) => {
+      const v = voyages.get(normCode(code));
+      if (!v) return { ok: false, error: 'voyage_not_found' };
+      const res = v.resume(playerId, token);
+      return res.ok ? { ok: true, code: v.code } : res;
+    });
+
     handle(socket, 'player:resume', ({ code, playerId, token }) => {
       const v = voyages.get(normCode(code));
       if (!v) return { ok: false, error: 'voyage_not_found' };

@@ -1,10 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ShipScene from './scene/ShipScene.jsx';
 import { navigate } from './router.js';
-import { store } from './net.js';
+import { call, store, useConnected } from './net.js';
 
 export default function Home() {
-  const saved = store.get('laivas.player');
+  const connected = useConnected();
+  // The saved seat is shown only after the server says the game is still on.
+  const [saved, setSaved] = useState(null);
+
+  useEffect(() => {
+    const seat = store.get('laivas.player');
+    if (!connected || !seat || !seat.code) return undefined;
+    let alive = true;
+    call('player:check', { code: seat.code, playerId: seat.playerId, token: seat.token }).then((res) => {
+      if (!alive) return;
+      if (res.ok) { setSaved(seat); return; }
+      // Game is over or the seat is gone: forget it. Keep it on network trouble.
+      if (res.error === 'voyage_not_found' || res.error === 'player_not_found') store.set('laivas.player', null);
+      setSaved(null);
+    });
+    return () => { alive = false; };
+  }, [connected]);
   const [code, setCode] = useState('');
   const clean = code.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 4);
 

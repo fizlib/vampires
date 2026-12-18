@@ -224,3 +224,18 @@ test('a finished ship can play again while the other ship is still at sea', asyn
   await waitFor(() => late.last && late.last.game && late.last.game.me.role);
   assert.strictEqual(late.last.game.run, again.run);
 });
+
+test('player:check tells the home page if a saved seat is still live, without joining', async () => {
+  const V = await voyageWith(1, ['Ona']);
+  const p = V.players[0];
+  const probe = connect();
+  const seat = { code: V.code, playerId: p.playerId, token: p.token };
+  assert.ok((await call(probe, 'player:check', seat)).ok);
+  assert.strictEqual((await call(probe, 'player:check', { ...seat, token: 'x'.repeat(32) })).error, 'player_not_found');
+  // The probe did not take the seat: it gets no state.
+  await new Promise((r) => setTimeout(r, 100));
+  assert.strictEqual(probe.states.length, 0);
+  // Once the host closes the voyage, the seat is gone.
+  assert.ok((await call(V.host, 'host:op', { op: 'close' })).ok);
+  assert.strictEqual((await call(probe, 'player:check', seat)).error, 'voyage_not_found');
+});
