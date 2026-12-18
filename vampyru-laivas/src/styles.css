@@ -200,6 +200,8 @@ p { margin: 0 0 0.6em; }
 /* Three columns: left and right take equal space, so the middle item sits at the exact centre. */
 .topbar.topbar-3 { display: grid; grid-template-columns: 1fr auto 1fr; }
 .topbar-end { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
+.qr-btn { width: 52px; height: 52px; padding: 2px; }
+.settings-btn .icon { display: none; } /* the wheel replaces the label on phones */
 
 /* ---------------------------------------------------------- host lobby */
 /* The ships are the screen: big numbers, crew names on deck. Settings live in a drawer. */
@@ -459,11 +461,46 @@ p { margin: 0 0 0.6em; }
 
 @media (max-width: 900px) {
   .lobby { height: auto; }
-  .ships-board { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .ships-board { grid-template-columns: minmax(0, 1fr); width: 100%; margin: 0 auto; }
+  /* Tablet: smaller buttons so the title stays on one line. */
+  .topbar-3 .brand { white-space: nowrap; }
+  .topbar-3 .topbar-end .btn.big { font-size: 1.1rem; padding: 0.5em 0.9em; }
+}
+/* Phone: the lobby top bar drops the title; QR, crew count and both buttons share one row. */
+@media (max-width: 640px) {
+  .topbar.topbar-3 { display: flex; flex-wrap: nowrap; gap: 0.6rem; }
+  .topbar-3 .brand { display: none; }
+  .topbar-3 .qr-btn { width: 46px; height: 46px; flex: none; }
+  .topbar-3 .topbar-end { flex: 1; min-width: 0; gap: 0.5rem; }
+  .topbar-3 .topbar-end .btn.big { flex: 1 1 auto; min-height: 46px; font-size: 1rem; padding: 0.4em 0.6em; white-space: nowrap; }
+  /* No crew total (each ship shows its own); settings becomes a square wheel button at the far right. */
+  .topbar-3 .crew-total { display: none; }
+  .topbar-3 .topbar-end .btn.big.settings-btn { flex: none; order: 1; width: 46px; padding: 0; }
+  .topbar-3 .settings-btn .icon { display: block; }
+  .topbar-3 .settings-btn .btn-label { display: none; }
+  .lobby-main { padding: 0.9rem 0.8rem 0.9rem; }
+  /* Ship tools share the first row; "Baigti žaidimą" gets its own row under them. */
+  .lobby-foot .spacer { display: none; }
+  .lobby-foot .btn { flex: 1 1 0; min-height: 40px; }
+  .lobby-foot .btn.danger { order: 1; flex-basis: 100%; margin-top: 0.3rem; }
+  .ship-no { font-size: 2.1rem; }
+  .side-section h3 { gap: 0.6rem; align-items: center; }
+  .side-section .seg button { padding: 0.3em 0.6em; font-size: 0.9rem; white-space: nowrap; }
+  /* While sailing: ships stack at their natural height, controls go under the status line. */
+  .fleet { padding: 0.8rem 0.8rem 0.4rem; gap: 1rem; }
+  .fleet.n1, .fleet.n2 { min-height: 0; align-content: start; }
+  .fleet.n1 .ship-panel, .fleet.n2 .ship-panel { height: auto; }
+  .ship-panel .panel-head { padding: 0.5rem 0.7rem; gap: 0.6rem; }
+  .ship-panel .panel-head h2 { font-size: 1.3rem; }
+  .ship-panel .panel-foot { grid-template-columns: minmax(0, 1fr); padding: 0.5rem 0.7rem 0.7rem; }
+  .fleet-foot { padding: 0.4rem 0.8rem 0.8rem; gap: 0.5rem; }
+  .fleet-foot .btn { white-space: nowrap; }
+  .focus-layout { padding: 0.8rem 0.8rem 0.4rem; }
 }
 @media (max-width: 480px) {
   body { font-size: 17px; }
   .topbar { padding: 0.5rem 0.8rem; }
+  .topbar-3 .topbar-end .btn.big { font-size: 0.95rem; padding: 0.4em 0.5em; letter-spacing: 0.02em; }
   .targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {

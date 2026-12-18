@@ -22,9 +22,9 @@ const LIMITS = {
 const shipName = (n) => `Laivas ${n}`;
 
 const DEFAULT_SETTINGS = {
-  nightTime: 45,
-  discussTime: 120,
-  voteTime: 40,
+  nightTime: 30,
+  discussTime: 90,
+  voteTime: 15,
   revealRoles: true,
   chatEnabled: true,
   roleMode: 'auto', // 'auto' | 'custom'
@@ -66,8 +66,7 @@ class Voyage {
     this.dirtyShips = new Set();
     this.disposed = false;
     this.bots = new BotDriver();
-    this.addShip();
-    this.addShip();
+    this.addShip(); // one ship to start; the host adds more from the lobby
   }
 
   touch() { this.lastActivity = Date.now(); }
@@ -302,15 +301,6 @@ class Voyage {
     }
     this.broadcast();
     return ok();
-  }
-
-  /** Choose the number of ships so each crew has about `size` people, then shuffle. */
-  splitBySize(size) {
-    const s = clampInt(size, LIMITS.minCrew, LIMITS.maxCrew, 8);
-    const total = this.players.size;
-    const ships = Math.max(1, Math.min(LIMITS.maxShips, Math.round(total / s) || 1));
-    this.setShipCount(ships);
-    return this.shuffleCrews();
   }
 
   addBot(shipId) {

@@ -24,8 +24,7 @@ export default function JoinCode({ code }) {
   return (
     <>
       <button
-        className="icon-btn"
-        style={{ width: 52, height: 52, padding: 2 }}
+        className="icon-btn qr-btn"
         onClick={() => setOpen(true)}
         title={`Rodyti QR kodą (${code})`}
         aria-label={`Rodyti QR kodą, žaidimo kodas ${code.split('').join(' ')}`}

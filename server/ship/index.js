@@ -141,7 +141,6 @@ function attach(io, { path = '/ship', store = null } = {}) {
         case 'setShipCount': return v.status === 'LOBBY' ? v.setShipCount(a.count) : { ok: false, error: 'already_sailing' };
         case 'movePlayer': return v.status === 'LOBBY' || !v.gameFor(a.playerId) ? v.movePlayer(a.playerId, a.shipId) : { ok: false, error: 'in_game' };
         case 'shuffle': return v.status === 'LOBBY' ? v.shuffleCrews() : { ok: false, error: 'already_sailing' };
-        case 'splitBySize': return v.status === 'LOBBY' ? v.splitBySize(a.size) : { ok: false, error: 'already_sailing' };
         case 'addBot': return v.status === 'LOBBY' ? v.addBot(a.shipId) : { ok: false, error: 'already_sailing' };
         case 'kick': return v.kick(a.playerId);
         case 'renamePlayer': return v.renamePlayer(a.playerId, a.name);

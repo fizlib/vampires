@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Brand, Confirm, Modal, Stepper, Toggle } from '../ui.jsx';
+import { Brand, Confirm, Icon, Modal, Stepper, Toggle } from '../ui.jsx';
 import { clock, ROLE, sailors, plural } from '../lt.js';
 import ShipScene from '../scene/ShipScene.jsx';
 import RoleEmblem from '../roles/RoleEmblem.jsx';
@@ -47,11 +47,15 @@ export default function HostLobby({ state }) {
         <Brand />
         <JoinCode code={state.code} />
         <div className="topbar-end">
-          <div className="center" style={{ lineHeight: 1.1 }}>
+          <div className="crew-total center" style={{ lineHeight: 1.1 }}>
             <div className="display" style={{ fontSize: '1.6rem' }}>{total}</div>
             <div className="small muted">{plural(total, 'jūreivis', 'jūreiviai', 'jūreivių')}</div>
           </div>
-          <button className="btn big" onClick={() => setSettingsOpen(true)}>Nustatymai</button>
+          {/* On phones only the wheel icon shows (see styles.css). */}
+          <button className="btn big settings-btn" onClick={() => setSettingsOpen(true)} aria-label="Nustatymai" title="Nustatymai">
+            <Icon name="settings" size={28} />
+            <span className="btn-label">Nustatymai</span>
+          </button>
           <button
             className="btn primary big"
             onClick={start}
@@ -73,6 +77,7 @@ export default function HostLobby({ state }) {
         {(dock.length > 0 || dragId) && <DockArea dock={dock} dnd={dnd} />}
 
         <footer className="lobby-foot">
+          <button className="btn small danger" onClick={() => setConfirmClose(true)}>Baigti žaidimą</button>
           <div className="spacer" />
           <button className="btn small" onClick={() => op('shuffle')} disabled={total < 2}>Sumaišyti įgulas</button>
           {ships.length < limits.maxShips && <button className="btn small" onClick={() => op('addShip')}>+ Laivas</button>}
@@ -82,8 +87,6 @@ export default function HostLobby({ state }) {
       {settingsOpen && (
         <Drawer title="Nustatymai" onClose={() => setSettingsOpen(false)}>
           <Settings state={state} op={op} />
-          <hr className="rule" />
-          <button className="btn danger block" onClick={() => setConfirmClose(true)}>Uždaryti žaidimą</button>
         </Drawer>
       )}
       {menu && (
@@ -100,9 +103,9 @@ export default function HostLobby({ state }) {
       {rename && <RenameModal player={rename} onClose={() => setRename(null)} onSave={(name) => op('renamePlayer', { playerId: rename.id, name })} />}
       {confirmClose && (
         <Confirm
-          title="Uždaryti žaidimą?"
+          title="Baigti žaidimą?"
           text="Visi žaidėjai bus atjungti, o kodas nebegalios."
-          okText="Uždaryti"
+          okText="Baigti"
           onOk={() => op('close')}
           onClose={() => setConfirmClose(false)}
         />
@@ -132,9 +135,7 @@ function Drawer({ title, onClose, children }) {
 }
 
 function Settings({ state, op }) {
-  const { settings, ships, dock, limits } = state;
-  const total = ships.reduce((n, s) => n + s.crew.length, 0) + dock.length;
-  const [size, setSize] = useState(() => Math.max(limits.minCrew, Math.min(limits.maxCrew, Math.round(total / Math.max(1, ships.length)) || 6)));
+  const { settings } = state;
   const set = (patch) => op('settings', { patch });
   const time = (key, label, min, max) => (
     <div className="setting-row">
@@ -142,26 +143,9 @@ function Settings({ state, op }) {
       <Stepper value={settings[key]} min={min} max={max} step={15} format={clock} onChange={(v) => set({ [key]: v })} label={label} />
     </div>
   );
-  const plannedShips = Math.max(1, Math.min(limits.maxShips, Math.round(total / size) || 1));
 
   return (
     <>
-      <section className="side-section">
-        <h3>Laivai</h3>
-        <div className="setting-row">
-          <label>Laivų skaičius</label>
-          <Stepper value={ships.length} min={1} max={limits.maxShips} onChange={(v) => op('setShipCount', { count: v })} label="Laivų skaičius" />
-        </div>
-        <div className="setting-row">
-          <label>Įgulos dydis ≈</label>
-          <Stepper value={size} min={limits.minCrew} max={limits.maxCrew} onChange={setSize} label="Įgulos dydis" />
-        </div>
-        <button className="btn small block" onClick={() => op('splitBySize', { size })} disabled={total < 1}>
-          Padalinti: {plannedShips} {plural(plannedShips, 'laivas', 'laivai', 'laivų')} po ~{Math.ceil(total / plannedShips) || 0}
-        </button>
-        <Toggle checked={settings.autoAssign} onChange={(v) => set({ autoAssign: v })}>Naujus žaidėjus skirstyti automatiškai</Toggle>
-      </section>
-
       <section className="side-section">
         <h3>Laikas</h3>
         {time('nightTime', 'Naktis', 15, 300)}

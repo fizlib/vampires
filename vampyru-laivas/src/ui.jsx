@@ -90,6 +90,10 @@ const ICONS = {
   nextAll: 'M3 8l10 8-10 8zM13 8l10 8-10 8zM27 8v16',
   sound: 'M5 12h5l7-6v20l-7-6H5zM21 11.5a6 6 0 0 1 0 9M24.5 8a11 11 0 0 1 0 16',
   muted: 'M5 12h5l7-6v20l-7-6H5zM21 12.5l7 7M28 12.5l-7 7',
+  // Ship's wheel (settings): rim, hub and eight spokes that end in handles past the rim.
+  settings: 'M24 16a8 8 0 1 1-16 0a8 8 0 1 1 16 0M19 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0'
+    + 'M16 2.5V13M16 19v10.5M2.5 16H13M19 16h10.5'
+    + 'M6.45 6.45l7.43 7.43M18.12 18.12l7.43 7.43M25.55 6.45l-7.43 7.43M13.88 18.12l-7.43 7.43',
 };
 
 export function Icon({ name, size = 20 }) {
